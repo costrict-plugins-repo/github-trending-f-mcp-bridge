@@ -1,0 +1,2691 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="UTF-8">
+  <style>
+    :root {
+      --fmcp-bg-subtle: rgba(255,255,255,0.06);
+      --fmcp-bg-panel: rgba(255,255,255,0.04);
+      --fmcp-bg-tip: rgba(255,255,255,0.05);
+      --fmcp-border-light: rgba(255,255,255,0.1);
+      --fmcp-border-subtle: rgba(255,255,255,0.08);
+      --fmcp-border-faint: rgba(255,255,255,0.25);
+      --fmcp-text-input: #fff;
+      --fmcp-text-secondary: rgba(255,255,255,0.5);
+      --fmcp-text-tertiary: rgba(255,255,255,0.4);
+      --fmcp-text-muted: rgba(255,255,255,0.35);
+      --fmcp-text-dim: rgba(255,255,255,0.3);
+      --fmcp-text-ghost: rgba(255,255,255,0.2);
+      --fmcp-text-select: rgba(255,255,255,0.6);
+      --fmcp-clear-bg: rgba(255,100,100,0.15);
+      --fmcp-clear-border: rgba(255,100,100,0.2);
+      --fmcp-clear-text: rgba(255,100,100,0.8);
+      --fmcp-warn-text: #f5a623;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    html, body {
+      width: 100%;
+      height: auto;
+      overflow-x: hidden;
+      overflow-y: auto;
+    }
+
+    body {
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+      font-size: 13px;
+      background: var(--figma-color-bg, #2c2c2c);
+      color: var(--figma-color-text, var(--fmcp-text-input));
+      width: 100%;
+      max-width: 100%;
+      height: auto;
+      padding: 8px;
+      user-select: none;
+    }
+
+    .bridge-row {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      width: 100%;
+      min-height: 0;
+      overflow: visible;
+    }
+
+    .bridge-status {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      padding: 8px 10px;
+      background: var(--figma-color-bg-secondary, #383838);
+      border: 1px solid var(--figma-color-border, #4a4a4a);
+      border-radius: 8px;
+    }
+
+    .status-indicator {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      flex-shrink: 0;
+    }
+
+    .status-indicator.loading {
+      background: #f5a623;
+      animation: pulse 1.5s ease-in-out infinite;
+    }
+
+    .status-indicator.active {
+      background: #18a957;
+      box-shadow: 0 0 6px rgba(24, 169, 87, 0.6);
+      animation: glow 2s ease-in-out infinite;
+    }
+
+    .status-indicator.error {
+      background: #f24822;
+    }
+
+    .status-indicator.warn {
+      background: #f5a623;
+    }
+
+    .conn-list { max-height: 120px; overflow-y: auto; }
+    .conn-row { padding: 2px 0; }
+    .conn-main { color: var(--fmcp-text-secondary); word-break: break-word; }
+    .conn-note { color: var(--fmcp-warn-text); font-size: 10px; line-height: 1.4; }
+    .conn-info { color: var(--fmcp-text-muted); font-size: 10px; line-height: 1.4; }
+    .token-link {
+      font-size: 11px; padding: 1px 6px; background: var(--fmcp-bg-subtle);
+      border: 1px solid var(--fmcp-border-light); border-radius: 3px;
+      color: var(--fmcp-text-select); cursor: pointer; flex-shrink: 0;
+    }
+
+    @keyframes pulse {
+      0%, 100% { opacity: 0.4; }
+      50% { opacity: 1; }
+    }
+
+    @keyframes glow {
+      0%, 100% { box-shadow: 0 0 4px rgba(24, 169, 87, 0.4); }
+      50% { box-shadow: 0 0 8px rgba(24, 169, 87, 0.8); }
+    }
+
+    .status-text {
+      font-weight: 500;
+      letter-spacing: 0.2px;
+    }
+
+    .status-text .label {
+      color: var(--figma-color-text-secondary, var(--fmcp-text-secondary));
+    }
+
+    .status-text .state {
+      color: var(--figma-color-text, var(--fmcp-text-input));
+      margin-left: 4px;
+    }
+
+    .advanced-wrap {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .advanced-toggle {
+      border: 1px solid var(--figma-color-border, #4a4a4a);
+      background: transparent;
+      color: var(--figma-color-text, var(--fmcp-text-input));
+      border-radius: 6px;
+      font-size: 12px;
+      padding: 4px 8px;
+      cursor: pointer;
+    }
+
+    .advanced-state {
+      font-size: 12px;
+      color: var(--figma-color-text-secondary, var(--fmcp-text-secondary));
+    }
+
+    .advanced-panel {
+      display: none;
+      flex-direction: column;
+      gap: 8px;
+      padding: 8px 10px;
+      background: var(--figma-color-bg-secondary, #383838);
+      border: 1px solid var(--figma-color-border, #4a4a4a);
+      border-radius: 8px;
+      overflow: hidden;
+    }
+
+    .advanced-panel.is-open {
+      display: flex;
+    }
+    .bridge-host, .bridge-port {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 12px;
+    }
+    .bridge-host label, .bridge-port label {
+      color: var(--figma-color-text-secondary, var(--fmcp-text-secondary));
+    }
+    .bridge-host input {
+      width: 90px;
+      padding: 2px 4px;
+      background: var(--figma-color-bg-tertiary, #1e1e1e);
+      border: 1px solid var(--figma-color-border, #4a4a4a);
+      border-radius: 3px;
+      color: var(--figma-color-text, var(--fmcp-text-input));
+      font-size: 13px;
+    }
+    .bridge-port input {
+      width: 56px;
+      padding: 2px 4px;
+      background: var(--figma-color-bg-tertiary, #1e1e1e);
+      border: 1px solid var(--figma-color-border, #4a4a4a);
+      border-radius: 3px;
+      color: var(--figma-color-text, var(--fmcp-text-input));
+      font-size: 13px;
+    }
+
+    .auto-port-reset {
+      align-self: flex-start;
+      border: 1px solid var(--figma-color-border, #4a4a4a);
+      background: transparent;
+      color: var(--figma-color-text, var(--fmcp-text-input));
+      border-radius: 6px;
+      font-size: 12px;
+      padding: 4px 8px;
+      cursor: pointer;
+    }
+
+    .auto-port-reset:hover {
+      opacity: 0.9;
+    }
+
+    /* Light theme — .figma-light: Figma injects on <html> when themeColors:true
+       @media fallback: browser preview & non-Figma environments */
+    .figma-light,
+    .fmcp-light {
+      --fmcp-bg-subtle: rgba(0,0,0,0.05);
+      --fmcp-bg-panel: rgba(0,0,0,0.03);
+      --fmcp-bg-tip: rgba(0,0,0,0.04);
+      --fmcp-border-light: rgba(0,0,0,0.12);
+      --fmcp-border-subtle: rgba(0,0,0,0.08);
+      --fmcp-border-faint: rgba(0,0,0,0.2);
+      --fmcp-text-input: #222;
+      --fmcp-text-secondary: #555;
+      --fmcp-text-tertiary: #666;
+      --fmcp-text-muted: #777;
+      --fmcp-text-dim: #888;
+      --fmcp-text-ghost: #999;
+      --fmcp-text-select: #444;
+      --fmcp-clear-bg: rgba(220,50,50,0.1);
+      --fmcp-clear-border: rgba(220,50,50,0.2);
+      --fmcp-clear-text: rgba(200,50,50,0.85);
+      --fmcp-warn-text: #a86400;
+    }
+    @media (prefers-color-scheme: light) {
+      :root:not(.figma-dark) {
+        --fmcp-bg-subtle: rgba(0,0,0,0.05);
+        --fmcp-bg-panel: rgba(0,0,0,0.03);
+        --fmcp-bg-tip: rgba(0,0,0,0.04);
+        --fmcp-border-light: rgba(0,0,0,0.12);
+        --fmcp-border-subtle: rgba(0,0,0,0.08);
+        --fmcp-border-faint: rgba(0,0,0,0.2);
+        --fmcp-text-input: #222;
+        --fmcp-text-secondary: #555;
+        --fmcp-text-tertiary: #666;
+        --fmcp-text-muted: #777;
+        --fmcp-text-dim: #888;
+        --fmcp-text-ghost: #999;
+        --fmcp-text-select: #444;
+        --fmcp-clear-bg: rgba(220,50,50,0.1);
+        --fmcp-clear-border: rgba(220,50,50,0.2);
+        --fmcp-clear-text: rgba(200,50,50,0.85);
+        --fmcp-warn-text: #a86400;
+      }
+    }
+    .figma-light body,
+    .fmcp-light body {
+      background: var(--figma-color-bg, #f5f5f5);
+      color: var(--figma-color-text, #333);
+    }
+    @media (prefers-color-scheme: light) {
+      :root:not(.figma-dark) body {
+        background: #f5f5f5;
+        color: #333;
+      }
+    }
+    .figma-light .bridge-status,
+    .fmcp-light .bridge-status {
+      background: var(--figma-color-bg-secondary, #fff);
+      border-color: var(--figma-color-border, #e0e0e0);
+    }
+    .figma-light .advanced-panel,
+    .fmcp-light .advanced-panel {
+      background: var(--figma-color-bg-secondary, #fff);
+      border-color: var(--figma-color-border, #e0e0e0);
+    }
+    .figma-light .advanced-toggle,
+    .fmcp-light .advanced-toggle {
+      border-color: var(--figma-color-border, #ccc);
+    }
+    .figma-light .status-text .label,
+    .fmcp-light .status-text .label {
+      color: var(--figma-color-text-secondary, #666);
+    }
+    .figma-light .status-text .state,
+    .fmcp-light .status-text .state {
+      color: var(--figma-color-text, #333);
+    }
+    .figma-light .bridge-host input,
+    .figma-light .bridge-port input,
+    .fmcp-light .bridge-host input,
+    .fmcp-light .bridge-port input {
+      background: var(--figma-color-bg-tertiary, #f0f0f0);
+      border-color: var(--figma-color-border, #ccc);
+      color: var(--figma-color-text, #333);
+    }
+    .figma-light .auto-port-reset,
+    .fmcp-light .auto-port-reset {
+      border-color: var(--figma-color-border, #ccc);
+    }
+    .figma-light .advanced-state,
+    .fmcp-light .advanced-state {
+      color: var(--figma-color-text-secondary, #666);
+    }
+    .figma-light .advanced-toggle,
+    .fmcp-light .advanced-toggle {
+      color: var(--figma-color-text, #333);
+    }
+    .figma-light .bridge-host label,
+    .figma-light .bridge-port label,
+    .fmcp-light .bridge-host label,
+    .fmcp-light .bridge-port label {
+      color: var(--figma-color-text-secondary, #666);
+    }
+    @media (prefers-color-scheme: light) {
+      :root:not(.figma-dark) .bridge-status {
+        background: #fff;
+        border-color: #e0e0e0;
+      }
+      :root:not(.figma-dark) .advanced-panel {
+        background: #fff;
+        border-color: #e0e0e0;
+      }
+      :root:not(.figma-dark) .advanced-toggle {
+        border-color: #ccc;
+      }
+      :root:not(.figma-dark) .status-text .label {
+        color: #666;
+      }
+      :root:not(.figma-dark) .status-text .state {
+        color: #333;
+      }
+      :root:not(.figma-dark) .bridge-host input,
+      :root:not(.figma-dark) .bridge-port input {
+        background: #f0f0f0;
+        border-color: #ccc;
+        color: #333;
+      }
+      :root:not(.figma-dark) .auto-port-reset {
+        border-color: #ccc;
+      }
+      :root:not(.figma-dark) .advanced-state {
+        color: #666;
+      }
+      :root:not(.figma-dark) .advanced-toggle {
+        color: #333;
+      }
+      :root:not(.figma-dark) .bridge-host label,
+      :root:not(.figma-dark) .bridge-port label {
+        color: #666;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="bridge-row">
+    <div class="bridge-status" id="status-container" title="'no server': MCP köprüsünün çalıştığından emin olun. Eklenti yalnız bu bilgisayardaki (localhost) köprülere bağlanır.">
+      <div class="status-indicator loading" id="status-dot"></div>
+      <div class="status-text">
+        <span class="label">MCP</span>
+        <span class="state" id="status-state">connecting</span>
+        <span id="status-info-btn" onclick="toggleConnectionsPanel()" style="display:none;cursor:pointer;margin-left:4px;font-size:11px;width:15px;height:15px;border-radius:50%;border:1px solid var(--fmcp-border-faint);color:var(--fmcp-text-tertiary);text-align:center;line-height:15px;user-select:none;">i</span>
+      </div>
+    </div>
+    <div id="connections-panel" style="display:none;padding:6px 10px;background:var(--fmcp-bg-panel);border-radius:5px;font-size:11px;color:var(--fmcp-text-tertiary);line-height:1.6;">
+      <div style="margin-bottom:2px;">Bağlı köprüler · her satır ayrı bir AI oturumu</div>
+      <div id="connections-panel-list" class="conn-list">—</div>
+    </div>
+    <div class="advanced-wrap">
+      <button id="advanced-toggle" class="advanced-toggle" type="button">Advanced</button>
+      <span id="advanced-state" class="advanced-state">otomatik bağlantı açık</span>
+    </div>
+    <div id="advanced-panel" class="advanced-panel">
+      <div class="bridge-host" title="Eklenti yalnız bu bilgisayardaki köprülere bağlanabilir (localhost). Başka bir makinenin adresi çalışmaz.">
+        <label for="mcp-host">Host</label>
+        <input type="text" id="mcp-host" value="localhost" placeholder="localhost" aria-label="MCP bridge host (yalnız localhost desteklenir)" />
+      </div>
+      <div class="bridge-port" title="Portlar (5454-5470) otomatik taranır; bulunan her köprüye bağlanılır. Bu kutu isteği ya da token'ı yönlendirmez.">
+        <label for="mcp-port">Yalnız port</label>
+        <input type="number" id="mcp-port" min="5454" max="5470" value="5454" aria-label="MCP bridge port (auto fallback 5454-5470)" title="Normalde gerekmez. Yazarsanız eklenti yalnız bu porta bağlanır, otomatik tarama durur. Bu kutu AI isteklerini ya da token'ı yönlendirmez. Sıfırlamak için Advanced'ı kapatın." />
+      </div>
+      <div class="api-token-section" style="margin-top:8px;border-top:1px solid var(--fmcp-border-subtle);padding-top:8px;">
+        <div style="display:flex;align-items:center;gap:6px;">
+          <label for="figma-token" style="font-size:13px;color:var(--fmcp-text-secondary);white-space:nowrap;">API Token</label>
+          <input type="password" id="figma-token" placeholder="figd_..." style="flex:1;min-width:0;font-size:13px;padding:3px 6px;background:var(--fmcp-bg-subtle);border:1px solid var(--fmcp-border-light);border-radius:4px;color:var(--fmcp-text-input);outline:none;" aria-label="Figma REST API token" />
+          <select id="token-expiry" style="font-size:12px;padding:2px 3px;background:var(--fmcp-bg-subtle);border:1px solid var(--fmcp-border-light);border-radius:3px;color:var(--fmcp-text-select);outline:none;" title="Token süresi (Figma'da seçtiğiniz süre)">
+            <option value="90">90g</option>
+            <option value="30">30g</option>
+            <option value="7">7g</option>
+            <option value="1">1g</option>
+          </select>
+          <button type="button" id="clear-token" style="font-size:12px;padding:2px 6px;background:var(--fmcp-clear-bg);border:1px solid var(--fmcp-clear-border);border-radius:3px;color:var(--fmcp-clear-text);cursor:pointer;" title="Token'ı temizle">x</button>
+        </div>
+        <div style="display:flex;align-items:center;gap:6px;margin-top:3px;">
+          <div id="token-status" style="font-size:12px;color:var(--fmcp-text-muted);display:none;"></div>
+          <button type="button" id="replace-token" class="token-link" style="display:none;" title="Eski token yeni biri kaydedilene kadar silinmez">Değiştir</button>
+        </div>
+        <div id="token-sent-info" style="font-size:11px;color:var(--fmcp-text-muted);margin-top:2px;display:none;"></div>
+        <div id="token-scope-note" style="font-size:10px;color:var(--fmcp-text-dim);margin-top:2px;line-height:1.4;display:none;">Yetkiler (kapsamlar) token oluşturulurken belirlenir; değiştirmek için Figma'da yeni token üretip burada Değiştir'e basın.</div>
+        <div id="token-expiry-info" style="font-size:11px;color:var(--fmcp-text-dim);margin-top:2px;display:none;"></div>
+        <div id="token-expiry-note" style="font-size:10px;color:var(--fmcp-text-ghost);margin-top:1px;display:none;">Figma'daki token suresiyle eslestiginden emin olun</div>
+        <div id="rate-limit-bar" style="display:none;margin-top:4px;">
+          <div style="display:flex;justify-content:space-between;align-items:center;font-size:11px;color:var(--fmcp-text-tertiary);">
+            <span style="display:flex;align-items:center;gap:3px;">API Limit <span id="rate-limit-info" onclick="var t=document.getElementById('rate-limit-tip');if(t)t.style.display=t.style.display==='block'?'none':'block';" style="cursor:pointer;display:inline-flex;align-items:center;justify-content:center;width:13px;height:13px;border-radius:50%;border:1px solid var(--fmcp-border-faint);font-size:9px;color:var(--fmcp-text-tertiary);user-select:none;">i</span></span>
+            <span id="rate-limit-text">—</span>
+          </div>
+          <div id="rate-limit-tip" style="display:none;font-size:10px;color:var(--fmcp-text-muted);margin-top:3px;padding:4px 6px;background:var(--fmcp-bg-tip);border-radius:3px;line-height:1.5;">
+            <div style="margin-bottom:3px;color:var(--fmcp-text-secondary);">Limiti ne tuketir?</div>
+            <div>&#x25CB; Yorum okuma/yazma</div>
+            <div>&#x25CB; Versiyon gecmisi</div>
+            <div>&#x25CB; Gorsel export (REST ile)</div>
+            <div>&#x25CB; Dosya bilgisi (REST ile)</div>
+            <div style="margin-top:3px;color:var(--fmcp-text-secondary);">Limiti tuketmeyen (sinirsiz):</div>
+            <div>&#x25CF; Dosya okuma, yazma, silme</div>
+            <div>&#x25CF; Variable/token yonetimi</div>
+            <div>&#x25CF; Bilesen arama, export (plugin)</div>
+            <div>&#x25CF; Screenshot, frame olusturma</div>
+          </div>
+          <div style="height:3px;background:var(--fmcp-border-subtle);border-radius:2px;overflow:hidden;margin-top:2px;">
+            <div id="rate-limit-fill" style="height:100%;background:#4ecdc4;border-radius:2px;transition:width 0.3s;width:100%;"></div>
+          </div>
+          <div id="rate-limit-note" style="font-size:10px;color:var(--fmcp-text-ghost);margin-top:2px;display:none;">REST API cagrisi sonrasi guncellenir</div>
+          <div id="rate-limit-warning" style="display:none;font-size:11px;margin-top:2px;font-weight:600;"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // ============================================================================
+    // THEME HELPER — read CSS custom properties for dark/light compat
+    // ============================================================================
+    function fmcpVar(name) {
+      return getComputedStyle(document.documentElement).getPropertyValue(name).trim();
+    }
+
+    // ============================================================================
+    // GLOBAL STATE - Data storage for Puppeteer/MCP access
+    // ============================================================================
+    window.__figmaVariablesData = null;
+    window.__figmaVariablesReady = false;
+    window.__figmaComponentRequests = new Map();
+    window.__figmaPendingRequests = new Map();
+    window.__figmaFileKey = null;
+    window.__figmaFileName = null;
+    // v1.8.0+: Plugin version reported in WebSocket "ready" handshake.
+    // Keep in sync with package.json, src/core/version.ts, f-mcp-plugin/code.js.
+    var FMCP_PLUGIN_VERSION = '1.10.2';
+
+    // v1.9.2+ Startup log — Figma plugin iframe'de yeni kod yüklendiğini doğrulamak için.
+    // Console'da bu log görünüyorsa plugin güncel. Görünmüyorsa iframe eski kopyayı tutuyor
+    // (plugin remove + re-add gerekli). Bkz. docs/TROUBLESHOOTING.md.
+    console.log('[F-MCP v' + FMCP_PLUGIN_VERSION + '] Plugin loaded — server-side sibling discovery active');
+
+    let requestIdCounter = 0;
+
+    // UI update helper
+    function updateStatus(state, isActive, isError, isWarn) {
+      const dot = document.getElementById('status-dot');
+      const stateText = document.getElementById('status-state');
+      const infoBtn = document.getElementById('status-info-btn');
+
+      dot.className = 'status-indicator ' + (isError ? 'error' : (isActive ? (isWarn ? 'warn' : 'active') : 'loading'));
+      stateText.textContent = state;
+      if (infoBtn) infoBtn.style.display = isActive ? 'inline-block' : 'none';
+      requestUiResize();
+    }
+
+    var resizeRaf = null;
+    function requestUiResize() {
+      if (resizeRaf) return;
+      resizeRaf = requestAnimationFrame(function() {
+        resizeRaf = null;
+        var root = document.querySelector('.bridge-row') || document.body;
+        if (!root) return;
+        var rect = root.getBoundingClientRect();
+        var bodyStyle = window.getComputedStyle(document.body);
+        var padX = (parseFloat(bodyStyle.paddingLeft) || 0) + (parseFloat(bodyStyle.paddingRight) || 0);
+        var padY = (parseFloat(bodyStyle.paddingTop) || 0) + (parseFloat(bodyStyle.paddingBottom) || 0);
+        var width = Math.min(300, Math.max(200, Math.ceil(root.scrollWidth + padX + 6)));
+        var height = Math.ceil(Math.max(root.scrollHeight, rect.height) + padY + 6);
+        parent.postMessage({ pluginMessage: { type: 'RESIZE_UI', width: width, height: height } }, '*');
+      });
+    }
+
+    // ============================================================================
+    // COMMAND INFRASTRUCTURE - Generic plugin command sender
+    // ============================================================================
+    window.sendPluginCommand = (type, params, timeoutMs) => {
+      timeoutMs = timeoutMs || 15000;
+      return new Promise((resolve, reject) => {
+        const requestId = type.toLowerCase() + '_' + (++requestIdCounter) + '_' + Date.now();
+
+        const timeoutId = setTimeout(() => {
+          if (window.__figmaPendingRequests.has(requestId)) {
+            window.__figmaPendingRequests.delete(requestId);
+            reject(new Error(type + ' request timed out after ' + timeoutMs + 'ms'));
+          }
+        }, timeoutMs);
+
+        window.__figmaPendingRequests.set(requestId, { resolve: resolve, reject: reject, type: type, timeoutId: timeoutId });
+
+        var message = { type: type, requestId: requestId };
+        for (var key in params) {
+          if (params.hasOwnProperty(key)) {
+            message[key] = params[key];
+          }
+        }
+
+        parent.postMessage({ pluginMessage: message }, '*');
+        console.log('[F-MCP ATezer Bridge] Sent:', type);
+      });
+    };
+
+    // ============================================================================
+    // VARIABLE OPERATIONS
+    // ============================================================================
+
+    window.executeCode = (code, timeout) => {
+      return window.sendPluginCommand('EXECUTE_CODE', { code: code, timeout: timeout || 15000 }, (timeout || 15000) + 5000)
+        .catch(function(err) {
+          var emsg = err.message || String(err);
+          var res = { success: false, error: emsg };
+          // UI-side timeout (plugin sandbox may be locked in a sync loop): say so structurally.
+          if (/timed out/i.test(emsg)) { res.timedOut = true; res.stillRunning = 'unknown'; res.source = 'ui'; }
+          return res;
+        });
+    };
+
+    window.updateVariable = (variableId, modeId, value) => {
+      return window.sendPluginCommand('UPDATE_VARIABLE', { variableId: variableId, modeId: modeId, value: value })
+        .catch(function(err) { return { success: false, error: err.message || String(err) }; });
+    };
+
+    window.createVariable = (name, collectionId, resolvedType, options) => {
+      var params = { name: name, collectionId: collectionId, resolvedType: resolvedType };
+      if (options) {
+        if (options.valuesByMode) params.valuesByMode = options.valuesByMode;
+        if (options.description) params.description = options.description;
+        if (options.scopes) params.scopes = options.scopes;
+      }
+      return window.sendPluginCommand('CREATE_VARIABLE', params)
+        .catch(function(err) { return { success: false, error: err.message || String(err) }; });
+    };
+
+    window.createVariableCollection = (name, options) => {
+      var params = { name: name };
+      if (options) {
+        if (options.initialModeName) params.initialModeName = options.initialModeName;
+        if (options.additionalModes) params.additionalModes = options.additionalModes;
+      }
+      return window.sendPluginCommand('CREATE_VARIABLE_COLLECTION', params)
+        .catch(function(err) { return { success: false, error: err.message || String(err) }; });
+    };
+
+    window.deleteVariable = (variableId) => {
+      return window.sendPluginCommand('DELETE_VARIABLE', { variableId: variableId })
+        .catch(function(err) { return { success: false, error: err.message || String(err) }; });
+    };
+
+    window.deleteVariableCollection = (collectionId) => {
+      return window.sendPluginCommand('DELETE_VARIABLE_COLLECTION', { collectionId: collectionId })
+        .catch(function(err) { return { success: false, error: err.message || String(err) }; });
+    };
+
+    window.renameVariable = (variableId, newName) => {
+      return window.sendPluginCommand('RENAME_VARIABLE', { variableId: variableId, newName: newName })
+        .catch(function(err) { return { success: false, error: err.message || String(err) }; });
+    };
+
+    window.addMode = (collectionId, modeName) => {
+      return window.sendPluginCommand('ADD_MODE', { collectionId: collectionId, modeName: modeName })
+        .catch(function(err) { return { success: false, error: err.message || String(err) }; });
+    };
+
+    window.renameMode = (collectionId, modeId, newName) => {
+      return window.sendPluginCommand('RENAME_MODE', { collectionId: collectionId, modeId: modeId, newName: newName })
+        .catch(function(err) { return { success: false, error: err.message || String(err) }; });
+    };
+
+    window.refreshVariables = () => {
+      return window.sendPluginCommand('REFRESH_VARIABLES', {})
+        .catch(function(err) { return { success: false, error: err.message || String(err) }; });
+    };
+
+    // ============================================================================
+    // COMPONENT OPERATIONS
+    // ============================================================================
+
+    window.getLocalComponents = (currentPageOnly, limit) => {
+      var params = {};
+      params.currentPageOnly = currentPageOnly !== false;
+      if (limit != null && limit > 0) params.limit = limit;
+      return window.sendPluginCommand('GET_LOCAL_COMPONENTS', params, 120000)
+        .catch(function(err) { return { success: false, error: err.message || String(err) }; });
+    };
+
+    window.searchLibraryAssets = (query, assetTypes, limit, currentPageOnly) => {
+      var p = { query: query || '' };
+      if (assetTypes && assetTypes.length) p.assetTypes = assetTypes;
+      if (limit != null && limit > 0) p.limit = limit;
+      if (currentPageOnly === false) p.currentPageOnly = false;
+      return window.sendPluginCommand('SEARCH_LIBRARY_ASSETS', p, 120000)
+        .catch(function(err) { return { success: false, error: err.message || String(err) }; });
+    };
+
+    window.getCodeConnectHints = (nodeIds, scanCurrentPage, maxNodes) => {
+      var p = {};
+      if (nodeIds && nodeIds.length) p.nodeIds = nodeIds;
+      if (scanCurrentPage) p.scanCurrentPage = true;
+      if (maxNodes != null && maxNodes > 0) p.maxNodes = maxNodes;
+      return window.sendPluginCommand('GET_CODE_CONNECT_HINTS', p, 60000)
+        .catch(function(err) { return { success: false, error: err.message || String(err) }; });
+    };
+
+    window.instantiateComponent = (componentKey, options) => {
+      var params = { componentKey: componentKey };
+      if (options) {
+        if (options.nodeId) params.nodeId = options.nodeId;
+        if (options.position) params.position = options.position;
+        if (options.size) params.size = options.size;
+        if (options.overrides) params.overrides = options.overrides;
+        if (options.variant) params.variant = options.variant;
+        if (options.parentId) params.parentId = options.parentId;
+      }
+      return window.sendPluginCommand('INSTANTIATE_COMPONENT', params)
+        .catch(function(err) { return { success: false, error: err.message || String(err) }; });
+    };
+
+    window.requestComponentData = (nodeId) => {
+      return new Promise((resolve, reject) => {
+        const requestId = 'component_' + (++requestIdCounter) + '_' + Date.now();
+        window.__figmaComponentRequests.set(requestId, { resolve: resolve, reject: reject });
+        parent.postMessage({ pluginMessage: { type: 'GET_COMPONENT', requestId: requestId, nodeId: nodeId } }, '*');
+        setTimeout(() => {
+          if (window.__figmaComponentRequests.has(requestId)) {
+            window.__figmaComponentRequests.delete(requestId);
+            reject(new Error('Component request timed out'));
+          }
+        }, 10000);
+      });
+    };
+
+    // ============================================================================
+    // NEW: COMPONENT PROPERTY MANAGEMENT
+    // ============================================================================
+
+    // Set component/node description
+    window.setNodeDescription = (nodeId, description, descriptionMarkdown) => {
+      return window.sendPluginCommand('SET_NODE_DESCRIPTION', {
+        nodeId: nodeId,
+        description: description,
+        descriptionMarkdown: descriptionMarkdown
+      }).catch(function(err) { return { success: false, error: err.message || String(err) }; });
+    };
+
+    // Add a component property (BOOLEAN, TEXT, INSTANCE_SWAP, VARIANT)
+    // Note: We use 'propertyType' instead of 'type' to avoid collision with message type field
+    window.addComponentProperty = (nodeId, propertyName, type, defaultValue, options) => {
+      var params = { nodeId: nodeId, propertyName: propertyName, propertyType: type, defaultValue: defaultValue };
+      if (options) {
+        if (options.preferredValues) params.preferredValues = options.preferredValues;
+      }
+      return window.sendPluginCommand('ADD_COMPONENT_PROPERTY', params)
+        .catch(function(err) { return { success: false, error: err.message || String(err) }; });
+    };
+
+    // Edit an existing component property
+    window.editComponentProperty = (nodeId, propertyName, newValue) => {
+      return window.sendPluginCommand('EDIT_COMPONENT_PROPERTY', {
+        nodeId: nodeId,
+        propertyName: propertyName,
+        newValue: newValue
+      }).catch(function(err) { return { success: false, error: err.message || String(err) }; });
+    };
+
+    // Delete a component property
+    window.deleteComponentProperty = (nodeId, propertyName) => {
+      return window.sendPluginCommand('DELETE_COMPONENT_PROPERTY', {
+        nodeId: nodeId,
+        propertyName: propertyName
+      }).catch(function(err) { return { success: false, error: err.message || String(err) }; });
+    };
+
+    // ============================================================================
+    // NEW: NODE MANIPULATION
+    // ============================================================================
+
+    // Resize any node
+    window.resizeNode = (nodeId, width, height, withConstraints) => {
+      return window.sendPluginCommand('RESIZE_NODE', {
+        nodeId: nodeId,
+        width: width,
+        height: height,
+        withConstraints: withConstraints !== false
+      }).catch(function(err) { return { success: false, error: err.message || String(err) }; });
+    };
+
+    // Move/position a node
+    window.moveNode = (nodeId, x, y) => {
+      return window.sendPluginCommand('MOVE_NODE', { nodeId: nodeId, x: x, y: y })
+        .catch(function(err) { return { success: false, error: err.message || String(err) }; });
+    };
+
+    // Set node fills (colors)
+    window.setNodeFills = (nodeId, fills) => {
+      return window.sendPluginCommand('SET_NODE_FILLS', { nodeId: nodeId, fills: fills })
+        .catch(function(err) { return { success: false, error: err.message || String(err) }; });
+    };
+
+    // Set node strokes
+    window.setNodeStrokes = (nodeId, strokes, strokeWeight) => {
+      var params = { nodeId: nodeId, strokes: strokes };
+      if (strokeWeight !== undefined) params.strokeWeight = strokeWeight;
+      return window.sendPluginCommand('SET_NODE_STROKES', params)
+        .catch(function(err) { return { success: false, error: err.message || String(err) }; });
+    };
+
+    // Set node opacity
+    window.setNodeOpacity = (nodeId, opacity) => {
+      return window.sendPluginCommand('SET_NODE_OPACITY', { nodeId: nodeId, opacity: opacity })
+        .catch(function(err) { return { success: false, error: err.message || String(err) }; });
+    };
+
+    // Set node corner radius
+    window.setNodeCornerRadius = (nodeId, radius) => {
+      return window.sendPluginCommand('SET_NODE_CORNER_RADIUS', { nodeId: nodeId, radius: radius })
+        .catch(function(err) { return { success: false, error: err.message || String(err) }; });
+    };
+
+    // Clone a node
+    window.cloneNode = (nodeId) => {
+      return window.sendPluginCommand('CLONE_NODE', { nodeId: nodeId })
+        .catch(function(err) { return { success: false, error: err.message || String(err) }; });
+    };
+
+    // v1.8.1+: High-level clone-to-device (preserves instances + bindings)
+    // v1.8.2: Timeout 30s → 120s (complex benchmarks with 200+ children are slow)
+    window.cloneScreenToDevice = (params) => {
+      return window.sendPluginCommand('CLONE_SCREEN_TO_DEVICE', {
+        sourceNodeId: params.sourceNodeId,
+        targetWidth: params.targetWidth,
+        targetHeight: params.targetHeight,
+        targetDeviceName: params.targetDeviceName,
+        newName: params.newName || null,
+        targetParentId: params.targetParentId || null,
+        position: params.position || null,
+      }, 120000)
+        .catch(function(err) { return { success: false, error: err.message || String(err) }; });
+    };
+
+    // v1.8.1+: Validate screen DS compliance (read-only audit)
+    // v1.8.2: Timeout 30s → 90s (tree walker with Promise.all on getMainComponentAsync is slow for 100+ nodes)
+    window.validateScreen = (params) => {
+      return window.sendPluginCommand('VALIDATE_SCREEN', {
+        nodeId: params.nodeId,
+        expectedDs: params.expectedDs || null,
+        minScore: typeof params.minScore === 'number' ? params.minScore : 80,
+        detailed: params.detailed === true, // v1.9.16: scan_ds_compliance needs this
+      }, 90000)
+        .catch(function(err) { return { success: false, error: err.message || String(err) }; });
+    };
+
+    // Delete a node
+    window.deleteNode = (nodeId) => {
+      return window.sendPluginCommand('DELETE_NODE', { nodeId: nodeId })
+        .catch(function(err) { return { success: false, error: err.message || String(err) }; });
+    };
+
+    // Rename a node
+    window.renameNode = (nodeId, newName) => {
+      return window.sendPluginCommand('RENAME_NODE', { nodeId: nodeId, newName: newName })
+        .catch(function(err) { return { success: false, error: err.message || String(err) }; });
+    };
+
+    // Set text content (for text nodes)
+    window.setTextContent = (nodeId, text, options) => {
+      var params = { nodeId: nodeId, text: text };
+      if (options) {
+        if (options.fontSize) params.fontSize = options.fontSize;
+        if (options.fontWeight) params.fontWeight = options.fontWeight;
+        if (options.fontFamily) params.fontFamily = options.fontFamily;
+      }
+      return window.sendPluginCommand('SET_TEXT_CONTENT', params)
+        .catch(function(err) { return { success: false, error: err.message || String(err) }; });
+    };
+
+    // Create a new node as child
+    window.createChildNode = (parentId, nodeType, properties) => {
+      return window.sendPluginCommand('CREATE_CHILD_NODE', {
+        parentId: parentId,
+        nodeType: nodeType,
+        properties: properties || {}
+      }).catch(function(err) { return { success: false, error: err.message || String(err) }; });
+    };
+
+    // ============================================================================
+    // NEW: SCREENSHOT & INSTANCE PROPERTIES (Fix for visual validation loop)
+    // ============================================================================
+
+    // Capture screenshot using plugin's exportAsync (reads current plugin state, not cloud)
+    // This solves the race condition where REST API screenshots show stale state
+    window.captureScreenshot = (nodeId, options) => {
+      var params = { nodeId: nodeId };
+      if (options) {
+        if (options.format) params.format = options.format;            // PNG, JPG
+        if (options.scale != null) params.scale = options.scale;       // 1, 2, 4, etc.
+        if (options.jpegQuality != null) params.jpegQuality = options.jpegQuality;  // 30-100 (v1.8.0)
+        // v1.9.5 method selection params
+        if (options.returnMode) params.returnMode = options.returnMode;
+        if (options.regionStrategy) params.regionStrategy = options.regionStrategy;
+        if (options.maxRegions != null) params.maxRegions = options.maxRegions;
+        if (options.sliceHeight != null) params.sliceHeight = options.sliceHeight;
+        if (options.requestedSlices) params.requestedSlices = options.requestedSlices;
+      }
+      return window.sendPluginCommand('CAPTURE_SCREENSHOT', params, 30000)
+        .catch(function(err) { return { success: false, error: err.message || String(err) }; });
+    };
+
+    // v1.9.7: Create Mini DS — variables + text styles + components in one call
+    window.createMiniDs = (params) => {
+      return window.sendPluginCommand('CREATE_MINI_DS', {
+        primaryColor: params.primaryColor || '#1464FF',
+        fontFamily: params.fontFamily || 'Inter',
+        name: params.name || 'Mini DS',
+        includeComponents: params.includeComponents !== false,
+      }, 45000) // 45s — font loading + 3 component creation takes time
+        .catch(function(err) { return { success: false, error: err.message || String(err) }; });
+    };
+
+    // Batch export nodes as SVG/PNG/JPG/PDF with base64
+    window.batchExportNodes = (nodeIds, format, scale, svgOutlineText, svgIncludeId, svgSimplifyStroke) => {
+      return window.sendPluginCommand('BATCH_EXPORT_NODES', {
+        nodeIds: nodeIds,
+        format: format || 'PNG',
+        scale: scale || 2,
+        svgOutlineText: svgOutlineText,
+        svgIncludeId: svgIncludeId,
+        svgSimplifyStroke: svgSimplifyStroke
+      }, 60000).then(function(r) { return r && r.data ? r.data : r; });
+    };
+
+    // Set component instance properties (TEXT, BOOLEAN, INSTANCE_SWAP, VARIANT)
+    // This is the correct way to update component instances vs direct text node editing
+    window.setInstanceProperties = (nodeId, properties) => {
+      return window.sendPluginCommand('SET_INSTANCE_PROPERTIES', {
+        nodeId: nodeId,
+        properties: properties
+      }).catch(function(err) { return { success: false, error: err.message || String(err) }; });
+    };
+
+    // ============================================================================
+    // MESSAGE HANDLER - Process responses from plugin worker
+    // ============================================================================
+    window.onmessage = (event) => {
+      const msg = event.data.pluginMessage;
+      if (!msg) return;
+
+      // Generic result handler
+      const handleResult = (resultType, dataKey) => {
+        const request = window.__figmaPendingRequests.get(msg.requestId);
+        if (request) {
+          if (request.timeoutId) clearTimeout(request.timeoutId);
+          if (msg.success) {
+            var result = { success: true };
+            if (dataKey && msg[dataKey] !== undefined) result[dataKey] = msg[dataKey];
+            if (msg.data !== undefined) result.data = msg.data;
+            if (msg.executionMs !== undefined) result.executionMs = msg.executionMs;
+            if (msg.resultAnalysis !== undefined) result.resultAnalysis = msg.resultAnalysis;
+            // v1.9.16: forward post-execute scan + file context (were silently dropped)
+            if (msg._postExecuteScan !== undefined) result._postExecuteScan = msg._postExecuteScan;
+            if (msg.fileContext !== undefined) result.fileContext = msg.fileContext;
+            // Honest results: forward EVERY underscore-prefixed diagnostic field
+            // (_previousStillRunning, _previousStillRunningTotal, ...) so a new one is not lost again.
+            for (var diagKey in msg) {
+              if (Object.prototype.hasOwnProperty.call(msg, diagKey) && diagKey.charAt(0) === '_' && result[diagKey] === undefined && msg[diagKey] !== undefined) {
+                result[diagKey] = msg[diagKey];
+              }
+            }
+            request.resolve(result);
+          } else {
+            // Forward every field of the failure message (stack, line, timedOut,
+            // stillRunning, fileContext, ...) except the transport envelope.
+            var failure = { success: false };
+            for (var failKey in msg) {
+              if (Object.prototype.hasOwnProperty.call(msg, failKey) && failKey !== 'type' && failKey !== 'requestId') {
+                failure[failKey] = msg[failKey];
+              }
+            }
+            failure.success = false;
+            failure.error = msg.error || 'Unknown error';
+            request.resolve(failure);
+          }
+          window.__figmaPendingRequests.delete(msg.requestId);
+        }
+      };
+
+      // Handle message types
+      switch (msg.type) {
+        case 'FILE_IDENTITY':
+          window.__figmaFileKey = msg.fileKey || null;
+          window.__figmaFileName = msg.fileName || null;
+          console.log('[F-MCP ATezer Bridge] File identity: ' + (msg.fileName || '?') + ' (' + (msg.fileKey || '?') + ')');
+          // Kimlik WS handshake'ten SONRA gelmiş olabilir — açık bağlantılara
+          // 'ready' mesajını yeniden gönder ki sunucu client kaydını güncellesin.
+          if (msg.fileKey) {
+            var identityMsg = JSON.stringify({
+              type: 'ready',
+              fileKey: window.__figmaFileKey,
+              fileName: window.__figmaFileName,
+              pluginVersion: (typeof FMCP_PLUGIN_VERSION !== 'undefined' ? FMCP_PLUGIN_VERSION : '1.8.0')
+            });
+            if (mcpBridgeWs && mcpBridgeWs.readyState === 1) mcpBridgeWs.send(identityMsg);
+            if (typeof mcpConnections !== 'undefined') {
+              mcpConnections.forEach(function(conn) {
+                if (conn.ws && conn.ws !== mcpBridgeWs && conn.ws.readyState === 1) conn.ws.send(identityMsg);
+              });
+            }
+          }
+          break;
+
+        case 'RESTORE_TOKEN':
+          // Token restored from figma.clientStorage on plugin open
+          if (msg.token) {
+            var tokenEl = document.getElementById('figma-token');
+            if (tokenEl) tokenEl.value = msg.token;
+            var expiresAt = msg.expiresAt || 0;
+            __tokenExpiresAt = expiresAt;
+            var isExpired = expiresAt > 0 && expiresAt < Date.now();
+            if (isExpired) {
+              updateTokenUI(false, null, expiresAt);
+              // Auto-delete expired token
+              parent.postMessage({ pluginMessage: { type: 'DELETE_TOKEN' } }, '*');
+              if (tokenEl) tokenEl.value = '';
+            } else {
+              updateTokenUI(true, null, expiresAt);
+              window.__pendingRestoreToken = msg.token;
+              __fmcpCurrentToken = msg.token;
+              // Bridges that connected before the restore arrived get it now; later ones at welcome
+              __fmcpTokenCleared = false;
+              showTokenSent('saved', broadcastToBridges({ type: 'setToken', token: msg.token }));
+              // Restored token — disable input
+              if (tokenEl) { tokenEl.disabled = true; tokenEl.style.opacity = '0.5'; }
+              var expSel2 = document.getElementById('token-expiry');
+              if (expSel2) { expSel2.disabled = true; expSel2.style.opacity = '0.5'; }
+            }
+            console.log('[F-MCP] Token restored from clientStorage' + (isExpired ? ' (EXPIRED)' : '') + (expiresAt ? ' expires: ' + new Date(expiresAt).toLocaleDateString() : ''));
+          }
+          break;
+
+        case 'TOKEN_CURRENT':
+          onTokenCurrent(msg);
+          break;
+
+        case 'PREFS_LOADED':
+          applyLoadedPrefs(msg.prefs);
+          break;
+
+        case 'TOKEN_SAVED':
+          console.log('[F-MCP] Token saved to clientStorage: ' + (msg.success ? 'OK' : 'FAIL'));
+          break;
+
+        case 'TOKEN_DELETED':
+          console.log('[F-MCP] Token deleted from clientStorage');
+          break;
+
+        case 'VARIABLES_DATA':
+          window.__figmaVariablesData = msg.data;
+          window.__figmaVariablesReady = true;
+          updateStatus('Ready', true, false);
+          console.log('[F-MCP ATezer Bridge] Active - ' + (msg.data.variables?.length || 0) + ' vars');
+          break;
+
+        case 'COMPONENT_DATA':
+          var req = window.__figmaComponentRequests.get(msg.requestId);
+          if (req) { req.resolve(msg.data); window.__figmaComponentRequests.delete(msg.requestId); }
+          break;
+
+        case 'COMPONENT_ERROR':
+          var req2 = window.__figmaComponentRequests.get(msg.requestId);
+          if (req2) { req2.reject(new Error(msg.error)); window.__figmaComponentRequests.delete(msg.requestId); }
+          break;
+
+        case 'ERROR':
+          window.__figmaVariablesReady = false;
+          updateStatus('error', false, true);
+          console.error('[F-MCP ATezer Bridge] Error:', msg.error);
+          break;
+
+        // Variable operations
+        case 'EXECUTE_CODE_RESULT':
+          handleResult('EXECUTE_CODE', 'result');
+          break;
+        case 'UPDATE_VARIABLE_RESULT':
+          handleResult('UPDATE_VARIABLE', 'variable');
+          break;
+        case 'CREATE_VARIABLE_RESULT':
+          handleResult('CREATE_VARIABLE', 'variable');
+          break;
+        case 'CREATE_VARIABLE_COLLECTION_RESULT':
+          handleResult('CREATE_VARIABLE_COLLECTION', 'collection');
+          break;
+        case 'DELETE_VARIABLE_RESULT':
+          handleResult('DELETE_VARIABLE', 'deleted');
+          break;
+        case 'DELETE_VARIABLE_COLLECTION_RESULT':
+          handleResult('DELETE_VARIABLE_COLLECTION', 'deleted');
+          break;
+        case 'REFRESH_VARIABLES_RESULT':
+          handleResult('REFRESH_VARIABLES', null);
+          break;
+        case 'RENAME_VARIABLE_RESULT':
+          handleResult('RENAME_VARIABLE', 'variable');
+          break;
+        case 'ADD_MODE_RESULT':
+          handleResult('ADD_MODE', 'collection');
+          break;
+        case 'RENAME_MODE_RESULT':
+          handleResult('RENAME_MODE', 'collection');
+          break;
+        case 'GET_LOCAL_COMPONENTS_RESULT':
+          handleResult('GET_LOCAL_COMPONENTS', null);
+          break;
+        case 'SEARCH_LIBRARY_ASSETS_RESULT':
+          handleResult('SEARCH_LIBRARY_ASSETS', null);
+          break;
+        case 'GET_CODE_CONNECT_HINTS_RESULT':
+          handleResult('GET_CODE_CONNECT_HINTS', null);
+          break;
+        case 'INSTANTIATE_COMPONENT_RESULT':
+          handleResult('INSTANTIATE_COMPONENT', 'instance');
+          break;
+
+        // NEW: Component property operations
+        case 'SET_NODE_DESCRIPTION_RESULT':
+          handleResult('SET_NODE_DESCRIPTION', 'node');
+          break;
+        case 'ADD_COMPONENT_PROPERTY_RESULT':
+          handleResult('ADD_COMPONENT_PROPERTY', 'propertyName');
+          break;
+        case 'EDIT_COMPONENT_PROPERTY_RESULT':
+          handleResult('EDIT_COMPONENT_PROPERTY', 'propertyName');
+          break;
+        case 'DELETE_COMPONENT_PROPERTY_RESULT':
+          handleResult('DELETE_COMPONENT_PROPERTY', null);
+          break;
+
+        // NEW: Node manipulation operations
+        case 'RESIZE_NODE_RESULT':
+          handleResult('RESIZE_NODE', 'node');
+          break;
+        case 'MOVE_NODE_RESULT':
+          handleResult('MOVE_NODE', 'node');
+          break;
+        case 'SET_NODE_FILLS_RESULT':
+          handleResult('SET_NODE_FILLS', 'node');
+          break;
+        case 'SET_NODE_STROKES_RESULT':
+          handleResult('SET_NODE_STROKES', 'node');
+          break;
+        case 'SET_NODE_OPACITY_RESULT':
+          handleResult('SET_NODE_OPACITY', 'node');
+          break;
+        case 'SET_NODE_CORNER_RADIUS_RESULT':
+          handleResult('SET_NODE_CORNER_RADIUS', 'node');
+          break;
+        case 'CLONE_NODE_RESULT':
+          handleResult('CLONE_NODE', 'node');
+          break;
+        case 'DELETE_NODE_RESULT':
+          handleResult('DELETE_NODE', 'deleted');
+          break;
+        case 'RENAME_NODE_RESULT':
+          handleResult('RENAME_NODE', 'node');
+          break;
+        case 'SET_TEXT_CONTENT_RESULT':
+          handleResult('SET_TEXT_CONTENT', 'node');
+          break;
+        case 'CREATE_CHILD_NODE_RESULT':
+          handleResult('CREATE_CHILD_NODE', 'node');
+          break;
+
+        // NEW: Screenshot and instance properties (visual validation loop fix)
+        case 'CAPTURE_SCREENSHOT_RESULT': {
+          // v1.9.5 summary/regions modları payload'ı top-level taşır (summary,
+          // regions, rootSummary, mode) — generic handler bunları düşürüyordu.
+          var reqShot = window.__figmaPendingRequests.get(msg.requestId);
+          if (reqShot) {
+            if (reqShot.timeoutId) clearTimeout(reqShot.timeoutId);
+            if (msg.success) {
+              var shotOut = { success: true };
+              ['image', 'data', 'mode', 'summary', 'regions', 'rootSummary', 'executionMs', 'resultAnalysis'].forEach(function(fk) {
+                if (msg[fk] !== undefined) shotOut[fk] = msg[fk];
+              });
+              reqShot.resolve(shotOut);
+            } else {
+              reqShot.resolve({ success: false, error: msg.error || 'Unknown error' });
+            }
+            window.__figmaPendingRequests.delete(msg.requestId);
+          }
+          break;
+        }
+        case 'BATCH_EXPORT_NODES_RESULT':
+          handleResult('BATCH_EXPORT_NODES', null);
+          break;
+        case 'SET_INSTANCE_PROPERTIES_RESULT':
+          handleResult('SET_INSTANCE_PROPERTIES', 'instance');
+          break;
+        case 'GET_DOCUMENT_STRUCTURE_RESULT':
+          handleResult('GET_DOCUMENT_STRUCTURE', null);
+          break;
+        case 'GET_NODE_JSON_RESULT':
+          handleResult('GET_NODE_JSON', null);
+          break;
+        case 'GET_IMAGE_BYTES_RESULT':
+          handleResult('GET_IMAGE_BYTES', null);
+          break;
+        case 'GET_SELECTION_RESULT':
+          handleResult('GET_SELECTION', null);
+          break;
+        case 'GET_ANNOTATIONS_RESULT':
+          handleResult('GET_ANNOTATIONS', null);
+          break;
+        case 'GET_DEV_RESOURCES_RESULT':
+          handleResult('GET_DEV_RESOURCES', null);
+          break;
+        case 'GET_MEASUREMENTS_RESULT':
+          handleResult('GET_MEASUREMENTS', null);
+          break;
+        case 'GET_TEXT_SEGMENTS_RESULT':
+          handleResult('GET_TEXT_SEGMENTS', null);
+          break;
+        case 'GET_PLUGIN_DATA_RESULT':
+          handleResult('GET_PLUGIN_DATA', null);
+          break;
+        case 'GET_REACTIONS_RESULT':
+          handleResult('GET_REACTIONS', null);
+          break;
+        case 'GET_NODE_CONTEXT_RESULT':
+          handleResult('GET_NODE_CONTEXT', null);
+          break;
+        case 'GET_LOCAL_STYLES_RESULT':
+          handleResult('GET_LOCAL_STYLES', null);
+          break;
+        case 'CONSOLE_LOGS_RESULT':
+          handleResult('GET_CONSOLE_LOGS', 'data');
+          break;
+        case 'CLEAR_CONSOLE_RESULT':
+          handleResult('CLEAR_CONSOLE', null);
+          break;
+        case 'BATCH_CREATE_VARIABLES_RESULT':
+          handleResult('BATCH_CREATE_VARIABLES', 'data');
+          break;
+        case 'BATCH_UPDATE_VARIABLES_RESULT':
+          handleResult('BATCH_UPDATE_VARIABLES', 'data');
+          break;
+        case 'SETUP_DESIGN_TOKENS_RESULT':
+          handleResult('SETUP_DESIGN_TOKENS', 'data');
+          break;
+        case 'ARRANGE_COMPONENT_SET_RESULT':
+          handleResult('ARRANGE_COMPONENT_SET', 'data');
+          break;
+
+        // Bu üç sonuç payload'ı top-level alanlarda taşır (clone/score/dsName...)
+        // — generic handleResult yerine tüm alanlar kopyalanır. Case'lerin
+        // eksikliği bu komutların daima timeout almasına yol açıyordu.
+        case 'CLONE_SCREEN_TO_DEVICE_RESULT':
+        case 'VALIDATE_SCREEN_RESULT':
+        case 'CREATE_MINI_DS_RESULT': {
+          var reqFull = window.__figmaPendingRequests.get(msg.requestId);
+          if (reqFull) {
+            if (reqFull.timeoutId) clearTimeout(reqFull.timeoutId);
+            var outFull = {};
+            for (var mk in msg) {
+              if (mk !== 'type' && mk !== 'requestId') outFull[mk] = msg[mk];
+            }
+            if (outFull.success === undefined) outFull.success = false;
+            if (!outFull.success && !outFull.error) outFull.error = 'Unknown error';
+            reqFull.resolve(outFull);
+            window.__figmaPendingRequests.delete(msg.requestId);
+          }
+          break;
+        }
+      }
+    };
+
+    window.getDocumentStructure = (depth, verbosity, includeLayout, includeVisual, includeTypography, includeCodeReady, outputHint) => {
+      var payload = { depth: depth != null ? depth : 1, verbosity: verbosity || 'summary' }; // keeps depth=0
+      if (includeLayout !== undefined) payload.includeLayout = !!includeLayout;
+      if (includeVisual !== undefined) payload.includeVisual = !!includeVisual;
+      if (includeTypography !== undefined) payload.includeTypography = !!includeTypography;
+      if (includeCodeReady !== undefined) payload.includeCodeReady = !!includeCodeReady;
+      if (outputHint !== undefined && outputHint != null) payload.outputHint = outputHint;
+      return window.sendPluginCommand('GET_DOCUMENT_STRUCTURE', payload, 90000).then(function(r) {
+        if (r && r.success === false) return r;
+        return r && r.data !== undefined ? r.data : r;
+      });
+    };
+    window.getNodeContext = (nodeId, depth, verbosity, includeLayout, includeVisual, includeTypography, includeCodeReady, outputHint) => {
+      var payload = { nodeId: nodeId, depth: depth != null ? depth : 2, verbosity: verbosity || 'standard' }; // keeps depth=0
+      if (includeLayout !== undefined) payload.includeLayout = !!includeLayout;
+      if (includeVisual !== undefined) payload.includeVisual = !!includeVisual;
+      if (includeTypography !== undefined) payload.includeTypography = !!includeTypography;
+      if (includeCodeReady !== undefined) payload.includeCodeReady = !!includeCodeReady;
+      if (outputHint !== undefined && outputHint != null) payload.outputHint = outputHint;
+      return window.sendPluginCommand('GET_NODE_CONTEXT', payload, 90000).then(function(r) {
+        if (r && r.success === false) return r;
+        return r && r.data !== undefined ? r.data : r;
+      });
+    };
+    // ============================================================================
+    // READ-EVERYTHING commands (read-only). Same contract for all of them: a failure
+    // resolves { success:false, error, ...extra }; a success resolves { success:true, ...data }.
+    // A UI-side timeout resolves { success:false, error, timedOut:true, source:'ui' }.
+    // ============================================================================
+    function fmcpPick(params, names) {
+      var out = {};
+      params = params || {};
+      for (var i = 0; i < names.length; i++) {
+        if (params[names[i]] !== undefined) out[names[i]] = params[names[i]];
+      }
+      return out;
+    }
+    window.__fmcpReadCommand = (type, payload, timeoutMs) => {
+      return window.sendPluginCommand(type, payload, timeoutMs).then(function(r) {
+        if (r && r.success === false) return r;
+        var out = { success: true };
+        var d = r && r.data !== undefined ? r.data : {};
+        for (var dk in d) {
+          if (Object.prototype.hasOwnProperty.call(d, dk)) out[dk] = d[dk];
+        }
+        return out;
+      }).catch(function(err) {
+        var emsg = err && err.message ? err.message : String(err);
+        var res = { success: false, error: emsg };
+        if (/timed out/i.test(emsg)) { res.timedOut = true; res.source = 'ui'; }
+        return res;
+      });
+    };
+    window.getNodeJson = (params) => window.__fmcpReadCommand('GET_NODE_JSON', fmcpPick(params, ['nodeId', 'geometry']), 120000);
+    function fmcpBytesToBase64(bytes) {
+      var u8 = ArrayBuffer.isView(bytes) ? new Uint8Array(bytes.buffer, bytes.byteOffset, bytes.byteLength) : new Uint8Array(bytes);
+      // 30720 is a multiple of 3: every chunk encodes on its own without padding, and the full
+      // binary string (plus the base64 string) never has to exist at once.
+      var chunk = 30720;
+      var parts = [];
+      for (var i = 0; i < u8.length; i += chunk) {
+        parts.push(btoa(String.fromCharCode.apply(null, u8.subarray(i, i + chunk))));
+      }
+      return parts.join('');
+    }
+    // The bridge closes a socket (and fails every request on it) above 100 MiB: answer with a structured
+    // refusal instead. Counted in characters (a conservative stand-in for bytes of the ASCII-heavy payloads).
+    var FMCP_WS_MAX_CHARS = 90 * 1024 * 1024;
+    function fmcpEncodeResponse(id, result) {
+      var text = JSON.stringify({ id: id, result: result });
+      if (text.length > FMCP_WS_MAX_CHARS) {
+        return JSON.stringify({ id: id, result: {
+          success: false,
+          error: 'Response is ' + text.length + ' characters, over the bridge transfer limit. Not sent.',
+          tooLarge: true,
+          sizeBytes: text.length,
+          hint: 'Narrow the request: read a smaller node (pass children ids) or use the REST API.'
+        } });
+      }
+      return text;
+    }
+    window.getImageBytes = (params) => {
+      return window.__fmcpReadCommand('GET_IMAGE_BYTES', fmcpPick(params, ['imageHash', 'nodeId', 'paintIndex', 'paintSource', 'maxBytes']), 60000).then(function(r) {
+        if (r && r.success !== false && r.bytes !== undefined) {
+          try {
+            r.base64 = fmcpBytesToBase64(r.bytes);
+            r.encoding = 'base64';
+            delete r.bytes;
+          } catch (encErr) {
+            return { success: false, error: 'base64 encoding failed: ' + (encErr && encErr.message ? encErr.message : String(encErr)), sizeBytes: r.sizeBytes, imageHash: r.imageHash };
+          }
+        }
+        return r;
+      });
+    };
+    window.getFigmaSelection = (params) => window.__fmcpReadCommand('GET_SELECTION', fmcpPick(params, ['maxItems']), 15000);
+    window.getAnnotations = (params) => window.__fmcpReadCommand('GET_ANNOTATIONS', fmcpPick(params, ['nodeId', 'deep', 'maxNodes']), 60000);
+    window.getDevResources = (params) => window.__fmcpReadCommand('GET_DEV_RESOURCES', fmcpPick(params, ['nodeId', 'includeChildren', 'maxItems']), 30000);
+    window.getMeasurements = (params) => window.__fmcpReadCommand('GET_MEASUREMENTS', fmcpPick(params, ['pageId', 'maxItems']), 30000);
+    window.getTextSegments = (params) => window.__fmcpReadCommand('GET_TEXT_SEGMENTS', fmcpPick(params, ['nodeId', 'fields', 'start', 'end', 'maxSegments']), 30000);
+    window.getPluginData = (params) => window.__fmcpReadCommand('GET_PLUGIN_DATA', fmcpPick(params, ['nodeId', 'keys', 'sharedNamespace', 'maxKeys']), 30000);
+    window.getReactions = (params) => window.__fmcpReadCommand('GET_REACTIONS', fmcpPick(params, ['nodeId', 'pageId', 'deep', 'maxNodes', 'includeFlowStartingPoints']), 60000);
+    window.getLocalStyles = (verbosity) => {
+      return window.sendPluginCommand('GET_LOCAL_STYLES', { verbosity: verbosity || 'summary' }, 15000).then(function(r) { return r.data; });
+    };
+    window.getConsoleLogs = (limit) => {
+      return window.sendPluginCommand('GET_CONSOLE_LOGS', { limit: limit || 50 }, 5000).then(function(r) {
+        if (r && r.success === false) return r;
+        return r && r.data ? r.data : { logs: [], total: 0 };
+      });
+    };
+    window.clearConsole = () => {
+      return window.sendPluginCommand('CLEAR_CONSOLE', {}, 3000).then(function(r) { return r || { success: true }; });
+    };
+    window.batchCreateVariables = (items) => {
+      return window.sendPluginCommand('BATCH_CREATE_VARIABLES', { items: items || [] }, 60000).then(function(r) { return r && r.data ? r.data : r; });
+    };
+    window.batchUpdateVariables = (items) => {
+      return window.sendPluginCommand('BATCH_UPDATE_VARIABLES', { items: items || [] }, 60000).then(function(r) { return r && r.data ? r.data : r; });
+    };
+    window.setupDesignTokens = (payload) => {
+      return window.sendPluginCommand('SETUP_DESIGN_TOKENS', {
+        collectionName: payload.collectionName,
+        modes: payload.modes,
+        tokens: payload.tokens
+      }, 30000).then(function(r) { return r; });
+    };
+    window.arrangeComponentSet = (nodeIds) => {
+      return window.sendPluginCommand('ARRANGE_COMPONENT_SET', { nodeIds: nodeIds || [] }, 15000).then(function(r) { return r && r.data ? r.data : r; });
+    };
+
+    // ============================================================================
+    // MCP PLUGIN BRIDGE - WebSocket client (no Figma debug port needed)
+    // Host + Port configurable: browser Figma ve uzak makine destegi
+    // ============================================================================
+    var MCP_BRIDGE_PORT_KEY = 'f-mcp-bridge-port';
+    var MCP_BRIDGE_HOST_KEY = 'f-mcp-bridge-host';
+    var MCP_ADVANCED_OPEN_KEY = 'f-mcp-bridge-advanced-open';
+
+    var mcpBridgeWs = null;
+    // Port discovery: parallel first sweep, then fixed-interval full sweeps (no backoff storm).
+    var MCP_SWEEP_FAST_MS = 5000;   // no bridge connected: look again every 5 s
+    var MCP_SWEEP_SLOW_MS = 30000;  // at least one connected: look for newcomers every 30 s
+    var MCP_SWEEP_SOON_MS = 1000;   // a connected bridge dropped: one quick extra sweep
+    var MCP_PROBE_TIMEOUT_MS = 1500;
+    var mcpConnecting = false;
+    var mcpConnectedPort = null;
+    var MCP_PORT_MIN = 5454;
+    var MCP_PORT_MAX = 5470;
+    var DEFAULT_MCP_PORT = 5454;
+    var manualPortLocked = false;
+    var pendingPorts = {};          // port -> socket (connecting or open): at most ONE socket per port
+    var mcpSweepTimer = null;
+    var mcpSoonTimer = null;
+    var mcpFirstSweepDone = false;
+    var mcpWrongServer = false;
+
+    // Multi-port connection tracking (Adım 2: tanım, henüz kullanılmaz)
+    // ConnectionState: { ws, port, clientName, bridgeVersion, status, primary }
+    var mcpConnections = new Map();
+
+    /** Port alanı elle değiştirilince manualPortLocked=true olur; bu kilit 5454–5470 taramasını durdurur. */
+    function unlockAutoPortScan() {
+      var wasLocked = manualPortLocked;
+      manualPortLocked = false;
+      if (wasLocked) forceDisconnectAndReconnect();
+    }
+
+    function setAdvancedPanelOpen(open, opts) {
+      opts = opts || {};
+      var panel = document.getElementById('advanced-panel');
+      var state = document.getElementById('advanced-state');
+      if (panel) {
+        panel.classList.toggle('is-open', !!open);
+      }
+      if (state) {
+        state.textContent = open ? 'gelişmiş ayarlar' : 'otomatik bağlantı açık';
+      }
+      if (!opts.noSave) savePref('advancedOpen', !!open, MCP_ADVANCED_OPEN_KEY, open ? '1' : '0');
+      if (open) {
+        var mainScroller = document.querySelector('.bridge-row');
+        if (mainScroller && typeof mainScroller.scrollTop === 'number') {
+          mainScroller.scrollTop = 0;
+        }
+      } else if (!opts.skipUnlock) {
+        unlockAutoPortScan();
+      }
+      requestUiResize();
+    }
+
+    // ---- Token UI ----
+    function updateTokenUI(hasToken, rateLimit, expiresAt) {
+      var statusEl = document.getElementById('token-status');
+      var barEl = document.getElementById('rate-limit-bar');
+      var textEl = document.getElementById('rate-limit-text');
+      var fillEl = document.getElementById('rate-limit-fill');
+      var expiryEl = document.getElementById('token-expiry-info');
+      if (statusEl) {
+        statusEl.style.display = 'block';
+        statusEl.textContent = hasToken ? 'Token kayıtlı' : 'Token yok';
+        statusEl.style.color = hasToken ? 'rgba(78,205,196,0.8)' : fmcpVar('--fmcp-text-muted');
+      }
+      var scopeEl = document.getElementById('token-scope-note');
+      var replaceEl = document.getElementById('replace-token');
+      if (scopeEl) scopeEl.style.display = hasToken ? 'block' : 'none';
+      if (replaceEl) replaceEl.style.display = hasToken ? 'inline-block' : 'none';
+      if (!hasToken) showTokenSent(null, 0);
+      // Expiry countdown
+      if (expiryEl) {
+        if (hasToken && expiresAt && expiresAt > 0) {
+          var now = Date.now();
+          var daysLeft = Math.ceil((expiresAt - now) / (24 * 60 * 60 * 1000));
+          if (daysLeft <= 0) {
+            expiryEl.style.display = 'block';
+            expiryEl.textContent = 'Token suresi dolmus!';
+            expiryEl.style.color = 'rgba(249,65,68,0.9)';
+            if (statusEl) { statusEl.textContent = 'Token suresi dolmus'; statusEl.style.color = 'rgba(249,65,68,0.8)'; }
+          } else {
+            expiryEl.style.display = 'block';
+            var expDate = new Date(expiresAt);
+            expiryEl.textContent = daysLeft + ' gun kaldi (' + expDate.toLocaleDateString('tr-TR') + ')';
+            expiryEl.style.color = daysLeft <= 7 ? 'rgba(249,193,79,0.8)' : fmcpVar('--fmcp-text-muted');
+          }
+        } else {
+          expiryEl.style.display = 'none';
+        }
+      }
+      // Rate limit bar
+      if (rateLimit && rateLimit.limit > 0 && barEl && textEl && fillEl) {
+        barEl.style.display = 'block';
+        var pct = Math.round((rateLimit.remaining / rateLimit.limit) * 100);
+        textEl.textContent = rateLimit.remaining + ' / ' + rateLimit.limit;
+        fillEl.style.width = pct + '%';
+        fillEl.style.background = pct > 30 ? '#4ecdc4' : pct > 10 ? '#f9c74f' : '#f94144';
+        // Warning text
+        var warnEl = document.getElementById('rate-limit-warning');
+        if (warnEl) {
+          if (rateLimit.remaining === 0) {
+            warnEl.style.display = 'block';
+            warnEl.textContent = 'API limiti doldu!';
+            warnEl.style.color = '#f94144';
+          } else if (pct <= 5) {
+            warnEl.style.display = 'block';
+            warnEl.textContent = 'API limiti kritik!';
+            warnEl.style.color = '#f94144';
+            fillEl.style.animation = 'pulse 1s infinite';
+          } else if (pct <= 20) {
+            warnEl.style.display = 'block';
+            warnEl.textContent = 'Dusuk API limiti';
+            warnEl.style.color = '#f9c74f';
+            fillEl.style.animation = 'none';
+          } else {
+            warnEl.style.display = 'none';
+            fillEl.style.animation = 'none';
+          }
+        }
+        // Hide "no data" note when real data exists
+        var noteEl = document.getElementById('rate-limit-note');
+        if (noteEl) noteEl.style.display = 'none';
+      } else if (barEl) {
+        barEl.style.display = hasToken ? 'block' : 'none';
+        if (textEl) textEl.textContent = '—';
+        if (fillEl) { fillEl.style.width = '100%'; fillEl.style.animation = 'none'; }
+        var warnEl2 = document.getElementById('rate-limit-warning');
+        if (warnEl2) warnEl2.style.display = 'none';
+        // Show "no data" note when token exists but no rate limit data
+        var noteEl2 = document.getElementById('rate-limit-note');
+        if (noteEl2) noteEl2.style.display = hasToken ? 'block' : 'none';
+      }
+      // Token expiry note
+      var expiryNoteEl = document.getElementById('token-expiry-note');
+      if (expiryNoteEl) expiryNoteEl.style.display = (hasToken && expiresAt > 0) ? 'block' : 'none';
+      requestUiResize();
+    }
+
+    // Track current token expiry for UI updates
+    var __tokenExpiresAt = 0;
+
+    // The REST token every bridge connection must hold. Never logged or echoed.
+    // null = no token (cleared or never set).
+    var __fmcpCurrentToken = null;
+
+    // True after the designer cleared the token in THIS plugin session: any bridge that
+    // connects or reconnects later must be told to drop its (process-wide) token too.
+    var __fmcpTokenCleared = false;
+    var __tokenSent = null; // { kind: 'saved'|'cleared', n }
+
+    // Which bridge INSTANCE a socket belongs to: port + bridge version + name + a per-port generation that
+    // advances whenever a socket on that port closed before any welcome (the bridge was gone). The welcome
+    // carries no instance id, so this is the best identity a plugin can build. A token is only ever
+    // cleared on an instance this session previously SENT a token to.
+    var __portGen = {};
+    var __wsIdentity = new Map();   // ws -> identity
+    var __tokenSentTo = {};         // identity -> true while we believe the bridge holds a token from us
+    function bridgeIdentity(port, version, name) {
+      return port + '|' + (version || '') + '|' + name + '|' + (__portGen[port] || 0);
+    }
+    function bumpPortGen(port) { __portGen[port] = (__portGen[port] || 0) + 1; }
+
+    // All open bridge sockets: the primary plus every extra connection (deduplicated).
+    function getOpenBridgeSockets() {
+      var list = [];
+      if (mcpBridgeWs && mcpBridgeWs.readyState === 1) list.push(mcpBridgeWs);
+      mcpConnections.forEach(function(entry) {
+        if (entry && entry.ws && entry.ws.readyState === 1 && list.indexOf(entry.ws) === -1) list.push(entry.ws);
+      });
+      return list;
+    }
+
+    // Send the same message to every open bridge (message shape unchanged for old servers).
+    // Returns how many bridges the message was actually written to.
+    function broadcastToBridges(payload) {
+      var text = JSON.stringify(payload);
+      var socks = getOpenBridgeSockets();
+      var sent = 0;
+      for (var i = 0; i < socks.length; i++) {
+        try {
+          socks[i].send(text);
+          sent++;
+          var bid = __wsIdentity.get(socks[i]);
+          if (bid) {
+            if (payload && payload.type === 'setToken') __tokenSentTo[bid] = true;
+            else if (payload && payload.type === 'clearToken') delete __tokenSentTo[bid];
+          }
+        } catch (e) { /* closed meanwhile */ }
+      }
+      return sent;
+    }
+
+    function showTokenSent(kind, n) {
+      __tokenSent = kind ? { kind: kind, n: n } : null;
+      renderTokenSent();
+    }
+    function renderTokenSent() {
+      var el = document.getElementById('token-sent-info');
+      if (!el) return;
+      if (!__tokenSent) { el.style.display = 'none'; el.textContent = ''; return; }
+      var n = __tokenSent.n;
+      var text;
+      if (__tokenSent.kind === 'saved') {
+        text = n > 0 ? n + ' köprüye gönderildi' : 'Bağlı köprü yok; bağlanınca gönderilecek';
+      } else {
+        text = n > 0 ? 'Silme isteği ' + n + ' köprüye gönderildi' : 'Bağlı köprü yok; bağlanınca silinecek';
+      }
+      el.textContent = text;
+      el.style.display = 'block';
+      requestUiResize();
+    }
+
+    var __tokenWaiters = [];   // { ws, timer }
+
+    // Called on every welcome. NOTHING is sent before figma.clientStorage was re-read: another plugin
+    // window may have cleared or replaced the token meanwhile, and our memory must never overwrite
+    // a newer token (or wipe a server-side one). If storage is unreachable, memory is used after 1.5 s.
+    function syncTokenToBridge(ws, port, ident) {
+      if (!ws || ws.readyState !== 1) return;
+      if (ident) __wsIdentity.set(ws, ident);
+      var waiter = { ws: ws, timer: null };
+      __tokenWaiters.push(waiter);
+      waiter.timer = setTimeout(function() { flushTokenWaiter(waiter); }, 1500);
+      try { parent.postMessage({ pluginMessage: { type: 'GET_TOKEN' } }, '*'); } catch (e) { flushTokenWaiter(waiter); }
+    }
+
+    function flushTokenWaiter(waiter) {
+      var at = __tokenWaiters.indexOf(waiter);
+      if (at === -1) return;
+      __tokenWaiters.splice(at, 1);
+      if (waiter.timer) { clearTimeout(waiter.timer); waiter.timer = null; }
+      sendTokenState(waiter.ws);
+    }
+
+    function flushTokenWaiters() {
+      var waiting = __tokenWaiters.slice();
+      for (var i = 0; i < waiting.length; i++) flushTokenWaiter(waiting[i]);
+    }
+
+    // Authoritative stored token (answer to GET_TOKEN): adopt what another window did.
+    function onTokenCurrent(msg) {
+      var stored = msg && msg.token ? msg.token : null;
+      if (stored && msg.expiresAt > 0 && msg.expiresAt < Date.now()) stored = null; // expired: not a token to adopt
+      if (!stored && __fmcpCurrentToken && !__replacingToken) {
+        // cleared in another window
+        __fmcpCurrentToken = null;
+        __fmcpTokenCleared = true;
+        window.__pendingRestoreToken = null;
+        __tokenExpiresAt = 0;
+        var tokEl = document.getElementById('figma-token');
+        if (tokEl) tokEl.value = '';
+        setTokenFieldsLocked(false);
+        updateTokenUI(false, null, 0);
+      } else if (stored && stored !== __fmcpCurrentToken && !__replacingToken) {
+        // replaced in another window
+        __fmcpCurrentToken = stored;
+        __fmcpTokenCleared = false;
+        __tokenExpiresAt = msg.expiresAt || 0;
+        updateTokenUI(true, null, __tokenExpiresAt);
+      }
+      flushTokenWaiters();
+    }
+
+    function sendTokenState(ws) {
+      if (!ws || ws.readyState !== 1) return;
+      var tok = getEffectiveToken();
+      var bid = __wsIdentity.get(ws);
+      try {
+        if (tok) {
+          ws.send(JSON.stringify({ type: 'setToken', token: tok }));
+          if (bid) __tokenSentTo[bid] = true;
+          if (__tokenSent && __tokenSent.kind === 'saved') { __tokenSent.n++; renderTokenSent(); }
+        } else if (__fmcpTokenCleared && bid && __tokenSentTo[bid] === true) {
+          // Only a bridge instance this session gave a token to is told to drop it; one seen for the
+          // first time (maybe holding another window's new token, or an env token) is left alone.
+          ws.send(JSON.stringify({ type: 'clearToken' }));
+          delete __tokenSentTo[bid];
+          if (__tokenSent && __tokenSent.kind === 'cleared') { __tokenSent.n++; renderTokenSent(); }
+        }
+      } catch (e) { /* closed meanwhile */ }
+    }
+
+    // Token a freshly connected bridge should get: current > restored-pending. A half-typed value in the
+    // input (not saved with "change") is never sent anywhere.
+    function getEffectiveToken() {
+      if (__fmcpCurrentToken) return __fmcpCurrentToken;
+      if (window.__pendingRestoreToken) return window.__pendingRestoreToken;
+      return null;
+    }
+
+    function getSelectedExpiryDays() {
+      var sel = document.getElementById('token-expiry');
+      return sel ? parseInt(sel.value, 10) || 90 : 90;
+    }
+
+    var __replacingToken = false;
+
+    function setTokenFieldsLocked(locked) {
+      var el = document.getElementById('figma-token');
+      var expSel = document.getElementById('token-expiry');
+      if (el) { el.disabled = locked; el.style.opacity = locked ? '0.5' : '1'; }
+      if (expSel) { expSel.disabled = locked; expSel.style.opacity = locked ? '0.5' : '1'; }
+    }
+
+    function setReplaceMode(on) {
+      __replacingToken = !!on;
+      var btn = document.getElementById('replace-token');
+      if (btn) btn.textContent = on ? 'Vazgeç' : 'Değiştir';
+    }
+
+    function initTokenInput() {
+      var el = document.getElementById('figma-token');
+      var clearBtn = document.getElementById('clear-token');
+      var replaceBtn = document.getElementById('replace-token');
+      if (el) {
+        el.addEventListener('change', function() {
+          var token = (el.value || '').trim();
+          if (token) {
+            var days = getSelectedExpiryDays();
+            var expiresAt = Date.now() + days * 24 * 60 * 60 * 1000;
+            __tokenExpiresAt = expiresAt; // days-left now belongs to the NEW token
+            // Yeni token girildi — eski restore-pending token'ı geçersiz kıl,
+            // yoksa reconnect'te welcome handler eskisini yenisinin üstüne yazar.
+            window.__pendingRestoreToken = null;
+            // Save to Figma clientStorage (persists across plugin close/reopen)
+            parent.postMessage({ pluginMessage: { type: 'SAVE_TOKEN', token: token, expiresAt: expiresAt } }, '*');
+            // Send to EVERY open bridge (primary + extras); later connections get it at welcome
+            __fmcpCurrentToken = token;
+            __fmcpTokenCleared = false;
+            var sent = broadcastToBridges({ type: 'setToken', token: token });
+            setReplaceMode(false);
+            updateTokenUI(true, null, expiresAt);
+            showTokenSent('saved', sent);
+            setTokenFieldsLocked(true);
+          } else if (!__replacingToken) {
+            updateTokenUI(false, null, 0);
+          }
+          // Replace mode + empty field: the old token stays stored and valid.
+        });
+      }
+      if (replaceBtn) {
+        replaceBtn.addEventListener('click', function() {
+          if (!__replacingToken) {
+            // Unlock WITHOUT deleting: the old token stays valid until a new one is saved.
+            setReplaceMode(true);
+            if (el) { el.value = ''; if (el.focus) el.focus(); }
+            setTokenFieldsLocked(false);
+          } else {
+            setReplaceMode(false);
+            if (el) el.value = __fmcpCurrentToken || '';
+            setTokenFieldsLocked(true);
+          }
+          requestUiResize();
+        });
+      }
+      if (clearBtn) {
+        clearBtn.addEventListener('click', function() {
+          if (el) { el.value = ''; }
+          setTokenFieldsLocked(false);
+          setReplaceMode(false);
+          __tokenExpiresAt = 0;
+          // Silinen token reconnect'te geri gelmesin
+          window.__pendingRestoreToken = null;
+          // Delete from Figma clientStorage
+          parent.postMessage({ pluginMessage: { type: 'DELETE_TOKEN' } }, '*');
+          // Clear on EVERY open bridge; bridges that connect later get clearToken at welcome
+          __fmcpCurrentToken = null;
+          __fmcpTokenCleared = true;
+          var sent = broadcastToBridges({ type: 'clearToken' });
+          updateTokenUI(false, null, 0);
+          showTokenSent('cleared', sent);
+        });
+      }
+    }
+
+    function initAdvancedPanel() {
+      var toggle = document.getElementById('advanced-toggle');
+      var initial = false;
+      try { initial = localStorage.getItem(MCP_ADVANCED_OPEN_KEY) === '1'; } catch (e) {}
+      setAdvancedPanelOpen(initial, { skipUnlock: true, noSave: true });
+      if (toggle) {
+        toggle.addEventListener('click', function() {
+          var panel = document.getElementById('advanced-panel');
+          var willOpen = !(panel && panel.classList.contains('is-open'));
+          setAdvancedPanelOpen(willOpen);
+        });
+      }
+      var autoBtn = document.getElementById('auto-port-reset');
+      if (autoBtn) {
+        autoBtn.addEventListener('click', function() {
+          unlockAutoPortScan();
+        });
+      }
+      if (typeof ResizeObserver !== 'undefined') {
+        var observer = new ResizeObserver(function() { requestUiResize(); });
+        observer.observe(document.body);
+        var row = document.querySelector('.bridge-row');
+        if (row) observer.observe(row);
+      }
+    }
+
+    function getMcpBridgeHost() {
+      var el = document.getElementById('mcp-host');
+      if (!el) return 'localhost';
+      var v = (el.value || '').trim();
+      return v || 'localhost';
+    }
+
+    function getMcpBridgePort() {
+      var el = document.getElementById('mcp-port');
+      if (!el) return DEFAULT_MCP_PORT;
+      var n = parseInt(el.value, 10);
+      if (isNaN(n) || n < MCP_PORT_MIN || n > MCP_PORT_MAX) return DEFAULT_MCP_PORT;
+      return n;
+    }
+
+    function listCandidatePorts() {
+      var set = {};
+      var out = [];
+      var manual = getMcpBridgePort();
+      var push = function(n) {
+        if (typeof n !== 'number' || isNaN(n)) return;
+        if (n < MCP_PORT_MIN || n > MCP_PORT_MAX) return;
+        if (set[n]) return;
+        set[n] = true;
+        out.push(n);
+      };
+      push(manual);
+      push(DEFAULT_MCP_PORT);
+      for (var p = MCP_PORT_MIN; p <= MCP_PORT_MAX; p++) push(p);
+      return out;
+    }
+
+    // Everything a bridge tells us is untrusted: the port must be an integer in the bridge range
+    // (else the port we dialled), names are strings of bounded length. Rendered only through escapeHtml.
+    function isBridgePort(n) {
+      return typeof n === 'number' && n === Math.floor(n) && n >= MCP_PORT_MIN && n <= MCP_PORT_MAX;
+    }
+    function welcomePort(msg, dialled) {
+      return msg && isBridgePort(msg.port) ? msg.port : dialled;
+    }
+    function welcomeName(msg) {
+      return msg && typeof msg.clientName === 'string' && msg.clientName ? msg.clientName.slice(0, 60) : 'MCP';
+    }
+
+    // ---- Same file open in two plugin windows: the bridge keeps only the newest and closes the other,
+    // so two windows would reconnect at each other forever. A welcomed connection that dies within
+    // MCP_STABLE_MS counts as short-lived; that port then waits 1,2,4..30 s (jittered) before the next try.
+    var MCP_STABLE_MS = 10000;
+    var MCP_BACKOFF_BASE_MS = 1000;
+    var MCP_BACKOFF_MAX_MS = 30000;
+    var MCP_SHARED_NOTE = 'Bu dosya başka bir pencerede de açık';
+    var __shortLived = {};     // port -> consecutive short-lived connections
+    var __backoff = {};        // port -> true while the sweep must skip it
+    var __stableTimers = {};   // port -> timer that fires once a connection proved stable
+    var __retryTimers = {};
+    var __sharedPorts = {};    // port -> true when we think another window holds our file
+
+    function noteWelcomed(port) {
+      if (__stableTimers[port]) clearTimeout(__stableTimers[port]);
+      __stableTimers[port] = setTimeout(function() {
+        __stableTimers[port] = null;
+        __shortLived[port] = 0;
+        if (__sharedPorts[port]) { delete __sharedPorts[port]; renderConnections(); }
+      }, MCP_STABLE_MS);
+    }
+
+    // A welcomed connection closed. Returns true when it died young and a backed-off retry was scheduled.
+    function noteDropped(port) {
+      if (!__stableTimers[port]) return false;
+      clearTimeout(__stableTimers[port]);
+      __stableTimers[port] = null;
+      var n = (__shortLived[port] || 0) + 1;
+      __shortLived[port] = n;
+      if (n >= 2) __sharedPorts[port] = true;
+      var delay = Math.min(MCP_BACKOFF_MAX_MS, MCP_BACKOFF_BASE_MS * Math.pow(2, n - 1));
+      delay = Math.round(delay * (0.8 + Math.random() * 0.4));
+      __backoff[port] = true;
+      if (__retryTimers[port]) clearTimeout(__retryTimers[port]);
+      __retryTimers[port] = setTimeout(function() {
+        __retryTimers[port] = null;
+        delete __backoff[port];
+        sweepPorts();
+      }, delay);
+      return true;
+    }
+
+    function resetBackoff() {
+      var k;
+      for (k in __stableTimers) { if (__stableTimers[k]) clearTimeout(__stableTimers[k]); }
+      for (k in __retryTimers) { if (__retryTimers[k]) clearTimeout(__retryTimers[k]); }
+      __stableTimers = {}; __retryTimers = {}; __backoff = {}; __shortLived = {}; __sharedPorts = {};
+    }
+
+    // ---- Preferences (figma.clientStorage via code.js; localStorage kept as best-effort fallback) ----
+    function savePref(key, value, lsKey, lsValue) {
+      if (lsKey) { try { localStorage.setItem(lsKey, lsValue); } catch (e) {} }
+      try { parent.postMessage({ pluginMessage: { type: 'SAVE_PREF', key: key, value: value } }, '*'); } catch (e) {}
+    }
+
+    function applyLoadedPrefs(prefs) {
+      if (!prefs || typeof prefs !== 'object') return;
+      if (prefs.advancedOpen === true) setAdvancedPanelOpen(true, { skipUnlock: true, noSave: true });
+      if (typeof prefs.port === 'number' && prefs.port >= MCP_PORT_MIN && prefs.port <= MCP_PORT_MAX) {
+        DEFAULT_MCP_PORT = prefs.port; // only changes which port is tried first
+      }
+      if (typeof prefs.host === 'string' && prefs.host && prefs.host !== getMcpBridgeHost()) {
+        var hostEl = document.getElementById('mcp-host');
+        if (hostEl) { hostEl.value = prefs.host; forceDisconnectAndReconnect(); }
+      }
+    }
+
+    // ---- Port discovery ----
+    function portHasSocket(p) {
+      return !!pendingPorts[p] || mcpConnections.has(p) || __backoff[p] === true;
+    }
+
+    function sweepPortList() {
+      return manualPortLocked ? [getMcpBridgePort()] : listCandidatePorts();
+    }
+
+    function readyConnectionCount() {
+      var n = 0;
+      mcpConnections.forEach(function(c) { if (c && c.ws && c.ws.readyState === 1) n++; });
+      return n;
+    }
+
+    function scheduleSweep() {
+      if (mcpSweepTimer) clearTimeout(mcpSweepTimer);
+      mcpSweepTimer = setTimeout(function() { mcpSweepTimer = null; sweepPorts(); },
+        readyConnectionCount() > 0 ? MCP_SWEEP_SLOW_MS : MCP_SWEEP_FAST_MS);
+    }
+
+    // One quick extra sweep after a connected bridge dropped (coalesced; never repeats on its own).
+    function sweepSoon() {
+      if (mcpSoonTimer) return;
+      mcpSoonTimer = setTimeout(function() { mcpSoonTimer = null; sweepPorts(); }, MCP_SWEEP_SOON_MS);
+    }
+
+    // Try every port that has no socket yet, all in parallel. The first free socket slot
+    // becomes the "primary"; every other port gets an extra connection.
+    function sweepPorts() {
+      var host = getMcpBridgeHost();
+      var ports = sweepPortList();
+      for (var i = 0; i < ports.length; i++) {
+        var p = ports[i];
+        if (portHasSocket(p)) continue;
+        var primaryFree = !mcpConnecting && !(mcpBridgeWs && (mcpBridgeWs.readyState === 0 || mcpBridgeWs.readyState === 1));
+        if (primaryFree) connectMcpBridge(p); else connectToExtraPort(p, host);
+      }
+      scheduleSweep();
+    }
+
+    // A socket finished (closed). The first sweep is "done" once nothing is pending any more.
+    function onSocketSettled() {
+      if (!mcpFirstSweepDone && Object.keys(pendingPorts).length === 0) mcpFirstSweepDone = true;
+      renderConnections();
+    }
+
+    function forceDisconnectAndReconnect() {
+      if (mcpSweepTimer) { clearTimeout(mcpSweepTimer); mcpSweepTimer = null; }
+      if (mcpSoonTimer) { clearTimeout(mcpSoonTimer); mcpSoonTimer = null; }
+      var socks = [];
+      if (mcpBridgeWs) socks.push(mcpBridgeWs);
+      mcpConnections.forEach(function(c) { if (c && c.ws && socks.indexOf(c.ws) === -1) socks.push(c.ws); });
+      for (var pp in pendingPorts) { if (pendingPorts[pp] && socks.indexOf(pendingPorts[pp]) === -1) socks.push(pendingPorts[pp]); }
+      mcpBridgeWs = null;
+      mcpConnectedPort = null;
+      mcpConnecting = false;
+      mcpConnections.clear();
+      pendingPorts = {};
+      stopKeepAlive();
+      if (mcpHandshakeTimer) { clearTimeout(mcpHandshakeTimer); mcpHandshakeTimer = null; }
+      for (var i = 0; i < socks.length; i++) {
+        var old = socks[i];
+        old.onclose = null; old.onerror = null; old.onmessage = null;
+        try { old.close(); } catch (_) {}
+      }
+      mcpFirstSweepDone = false;
+      mcpWrongServer = false;
+      resetBackoff();
+      renderConnections();
+      sweepPorts();
+    }
+
+    function initMcpHostInput() {
+      try {
+        var stored = localStorage.getItem(MCP_BRIDGE_HOST_KEY);
+        if (stored) {
+          var el = document.getElementById('mcp-host');
+          if (el) { el.value = stored; }
+        }
+      } catch (e) {}
+      var el = document.getElementById('mcp-host');
+      if (el) {
+        el.addEventListener('change', function() {
+          var host = getMcpBridgeHost();
+          savePref('host', host, MCP_BRIDGE_HOST_KEY, host);
+          forceDisconnectAndReconnect();
+        });
+      }
+    }
+
+    function initMcpPortInput() {
+      try {
+        var stored = localStorage.getItem(MCP_BRIDGE_PORT_KEY);
+        if (stored) {
+          var n = parseInt(stored, 10);
+          if (n >= MCP_PORT_MIN && n <= MCP_PORT_MAX) {
+            var el = document.getElementById('mcp-port');
+            if (el) { el.value = n; }
+          }
+        }
+      } catch (e) {}
+      var el = document.getElementById('mcp-port');
+      if (el) {
+        el.addEventListener('change', function() {
+          var port = getMcpBridgePort();
+          savePref('port', port, MCP_BRIDGE_PORT_KEY, String(port));
+          manualPortLocked = true;
+          forceDisconnectAndReconnect();
+        });
+      }
+    }
+
+    var mcpHandshakeTimer = null;
+    var mcpHandshakeDone = false;
+    var mcpKeepAliveTimer = null;
+
+    function startKeepAlive(ws) {
+      if (mcpKeepAliveTimer) { clearInterval(mcpKeepAliveTimer); mcpKeepAliveTimer = null; }
+      mcpKeepAliveTimer = setInterval(function() {
+        if (ws && ws.readyState === 1) {
+          try { ws.send(JSON.stringify({ type: 'keepalive' })); } catch (_) {}
+        } else {
+          clearInterval(mcpKeepAliveTimer);
+          mcpKeepAliveTimer = null;
+        }
+      }, 2000);
+    }
+
+    function stopKeepAlive() {
+      if (mcpKeepAliveTimer) { clearInterval(mcpKeepAliveTimer); mcpKeepAliveTimer = null; }
+    }
+
+    function connectMcpBridge(forcedPort) {
+      if (mcpConnecting) return;
+      if (mcpBridgeWs && (mcpBridgeWs.readyState === 0 || mcpBridgeWs.readyState === 1)) return;
+      var host = getMcpBridgeHost();
+      var port = forcedPort;
+      if (typeof port !== 'number') {
+        var plist = sweepPortList();
+        for (var pi = 0; pi < plist.length; pi++) { if (!portHasSocket(plist[pi])) { port = plist[pi]; break; } }
+        if (typeof port !== 'number') return;
+      } else if (portHasSocket(port)) {
+        return;
+      }
+      mcpConnecting = true;
+      var url = 'ws://' + host + ':' + port;
+      var welcomedHere = false;
+      mcpHandshakeDone = false;
+      try {
+        mcpBridgeWs = new WebSocket(url);
+        var currentWs = mcpBridgeWs;
+        pendingPorts[port] = currentWs;
+        setTimeout(function() {
+          if (currentWs.readyState === 0) { try { currentWs.close(); } catch (_) {} }
+        }, MCP_PROBE_TIMEOUT_MS);
+        mcpBridgeWs.onopen = function() {
+          mcpConnecting = false;
+          console.log('[F-MCP ATezer Bridge] WebSocket opened to ' + url + ', waiting for handshake...');
+          renderConnections();
+          currentWs.send(JSON.stringify({
+            type: 'ready',
+            fileKey: window.__figmaFileKey || null,
+            fileName: window.__figmaFileName || null,
+            pluginVersion: (typeof FMCP_PLUGIN_VERSION !== 'undefined' ? FMCP_PLUGIN_VERSION : '1.8.0')
+          }));
+          startKeepAlive(currentWs);
+          if (mcpHandshakeTimer) clearTimeout(mcpHandshakeTimer);
+          mcpHandshakeTimer = setTimeout(function() {
+            if (!mcpHandshakeDone && mcpBridgeWs === currentWs) {
+              console.warn('[F-MCP ATezer Bridge] No welcome from server — wrong server or outdated bridge');
+              mcpWrongServer = true;
+              renderConnections();
+            }
+          }, 5000);
+        };
+        mcpBridgeWs.onmessage = function(event) {
+          try {
+            var msg = JSON.parse(event.data);
+            if (msg.type === 'welcome') {
+              mcpHandshakeDone = true;
+              if (mcpHandshakeTimer) { clearTimeout(mcpHandshakeTimer); mcpHandshakeTimer = null; }
+              mcpWrongServer = false;
+              welcomedHere = true;
+              mcpConnectedPort = welcomePort(msg, port);
+              savePref('port', mcpConnectedPort, MCP_BRIDGE_PORT_KEY, String(mcpConnectedPort));
+              var portEl = document.getElementById('mcp-port');
+              if (portEl && isBridgePort(mcpConnectedPort)) {
+                portEl.value = String(mcpConnectedPort);
+              }
+              var bVer = normalizeBridgeVersion(msg.bridgeVersion);
+              var bName = welcomeName(msg);
+              console.log('[F-MCP ATezer Bridge] Handshake OK — bridge v' + (bVer || '?') + ' on port ' + mcpConnectedPort + ' (' + bName + ')');
+              // One socket per port: an older socket that claims the same port is replaced.
+              var prevEntry = mcpConnections.get(mcpConnectedPort);
+              if (prevEntry && prevEntry.ws && prevEntry.ws !== currentWs) { try { prevEntry.ws.close(); } catch (_) {} }
+              mcpConnections.set(mcpConnectedPort, {
+                ws: currentWs,
+                port: mcpConnectedPort,
+                clientName: bName,
+                bridgeVersion: bVer,
+                status: 'ready',
+                primary: true
+              });
+              noteWelcomed(mcpConnectedPort);
+              // Give this bridge the right token state (after re-reading storage; see syncTokenToBridge)
+              syncTokenToBridge(currentWs, mcpConnectedPort, bridgeIdentity(mcpConnectedPort, bVer, bName));
+              renderConnections();
+              // v1.9.1+: Server'dan gelen bridge listesi: hemen bağlan (tarama zaten
+              // geri kalan portları periyodik olarak yoklar).
+              if (msg.activeBridges && Array.isArray(msg.activeBridges)) {
+                var _host = getMcpBridgeHost();
+                for (var _i = 0; _i < msg.activeBridges.length; _i++) {
+                  var _p = msg.activeBridges[_i];
+                  if (isBridgePort(_p) && _p !== mcpConnectedPort && !portHasSocket(_p)) {
+                    connectToExtraPort(_p, _host);
+                  }
+                }
+              }
+              return;
+            }
+            // v1.9.1+: Server push update — yeni sibling kesfedilince gelir.
+            if (msg.type === 'activeBridgesUpdate' && Array.isArray(msg.activeBridges)) {
+              var _upHost = getMcpBridgeHost();
+              for (var _ui = 0; _ui < msg.activeBridges.length; _ui++) {
+                var _up = msg.activeBridges[_ui];
+                if (isBridgePort(_up) && _up !== mcpConnectedPort && !portHasSocket(_up)) {
+                  connectToExtraPort(_up, _upHost);
+                }
+              }
+              // Kapanmis port'larin baglantisi onclose ile otomatik mcpConnections'dan silinir.
+              return;
+            }
+            if (msg.type === 'tokenStatus') {
+              updateTokenUI(msg.hasToken, msg.rateLimit || null, __tokenExpiresAt);
+              return;
+            }
+            if (msg.type === 'ping') {
+              if (mcpBridgeWs && mcpBridgeWs.readyState === 1) {
+                mcpBridgeWs.send(JSON.stringify({ type: 'pong' }));
+              }
+              return;
+            }
+            if (!msg.id || !msg.method) return;
+            var id = msg.id;
+            var method = msg.method;
+            var params = msg.params || {};
+            var run = function() {
+              if (method === 'getVariablesFromPluginUI') {
+                // Always refresh first (async API) so variables work in dynamic-page context
+                return window.refreshVariables().then(function(r) {
+                  if (r && r.success === false) return { success: false, error: r.error || 'Variables refresh failed' };
+                  if (!window.__figmaVariablesData) return { success: false, error: 'Variables not loaded' };
+                  return { success: true, variables: window.__figmaVariablesData.variables, variableCollections: window.__figmaVariablesData.variableCollections };
+                });
+              }
+              if (method === 'getComponentFromPluginUI') {
+                return window.requestComponentData(params.nodeId).then(function(data) {
+                  return { success: true, component: data };
+                });
+              }
+              if (method === 'getComponentByNodeId') {
+                return window.requestComponentData(params.nodeId).then(function(data) {
+                  return { success: true, component: data };
+                });
+              }
+              if (method === 'getVariables') {
+                if (!window.__figmaVariablesReady || !window.__figmaVariablesData)
+                  return { success: false, error: 'Variables not loaded yet' };
+                return { success: true, timestamp: Date.now(), fileMetadata: {}, variables: window.__figmaVariablesData.variables, variableCollections: window.__figmaVariablesData.variableCollections };
+              }
+              if (method === 'executeCodeViaUI') {
+                return window.executeCode(params.code, params.timeout);
+              }
+              if (method === 'updateVariable') {
+                return window.updateVariable(params.variableId, params.modeId, params.value);
+              }
+              if (method === 'createVariable') {
+                return window.createVariable(params.name, params.collectionId, params.resolvedType, params.options);
+              }
+              if (method === 'createVariableCollection') {
+                return window.createVariableCollection(params.name, params.options);
+              }
+              if (method === 'deleteVariable') {
+                return window.deleteVariable(params.variableId);
+              }
+              if (method === 'deleteVariableCollection') {
+                return window.deleteVariableCollection(params.collectionId);
+              }
+              if (method === 'renameVariable') {
+                return window.renameVariable(params.variableId, params.newName);
+              }
+              if (method === 'addMode') {
+                return window.addMode(params.collectionId, params.modeName);
+              }
+              if (method === 'renameMode') {
+                return window.renameMode(params.collectionId, params.modeId, params.newName);
+              }
+              if (method === 'refreshVariables') {
+                return window.refreshVariables();
+              }
+              if (method === 'getLocalComponents') {
+                return window.getLocalComponents(params.currentPageOnly, params.limit);
+              }
+              if (method === 'searchLibraryAssets') {
+                return window.searchLibraryAssets(params.query, params.assetTypes, params.limit, params.currentPageOnly);
+              }
+              if (method === 'getCodeConnectHints') {
+                return window.getCodeConnectHints(params.nodeIds, params.scanCurrentPage, params.maxNodes);
+              }
+              if (method === 'instantiateComponent') {
+                return window.instantiateComponent(params.componentKey, params.options);
+              }
+              if (method === 'setNodeDescription') {
+                return window.setNodeDescription(params.nodeId, params.description, params.descriptionMarkdown);
+              }
+              if (method === 'addComponentProperty') {
+                return window.addComponentProperty(params.nodeId, params.propertyName, params.type, params.defaultValue, params.options);
+              }
+              if (method === 'editComponentProperty') {
+                return window.editComponentProperty(params.nodeId, params.propertyName, params.newValue);
+              }
+              if (method === 'deleteComponentProperty') {
+                return window.deleteComponentProperty(params.nodeId, params.propertyName);
+              }
+              if (method === 'resizeNode') {
+                return window.resizeNode(params.nodeId, params.width, params.height, params.withConstraints);
+              }
+              if (method === 'moveNode') {
+                return window.moveNode(params.nodeId, params.x, params.y);
+              }
+              if (method === 'setNodeFills') {
+                return window.setNodeFills(params.nodeId, params.fills);
+              }
+              if (method === 'setNodeStrokes') {
+                return window.setNodeStrokes(params.nodeId, params.strokes, params.strokeWeight);
+              }
+              if (method === 'setNodeOpacity') {
+                return window.setNodeOpacity(params.nodeId, params.opacity);
+              }
+              if (method === 'setNodeCornerRadius') {
+                return window.setNodeCornerRadius(params.nodeId, params.radius);
+              }
+              if (method === 'cloneScreenToDevice') {
+                return window.cloneScreenToDevice(params);
+              }
+              if (method === 'validateScreen') {
+                return window.validateScreen(params);
+              }
+              if (method === 'createMiniDs') {
+                return window.createMiniDs(params);
+              }
+              if (method === 'cloneNode') {
+                return window.cloneNode(params.nodeId);
+              }
+              if (method === 'deleteNode') {
+                return window.deleteNode(params.nodeId);
+              }
+              if (method === 'renameNode') {
+                return window.renameNode(params.nodeId, params.newName);
+              }
+              if (method === 'setTextContent') {
+                return window.setTextContent(params.nodeId, params.text, params.options);
+              }
+              if (method === 'createChildNode') {
+                return window.createChildNode(params.parentId, params.nodeType, params.properties);
+              }
+              if (method === 'captureScreenshot') {
+                return window.captureScreenshot(params.nodeId, params.options);
+              }
+              if (method === 'batchExportNodes') {
+                return window.batchExportNodes(params.nodeIds, params.format, params.scale, params.svgOutlineText, params.svgIncludeId, params.svgSimplifyStroke);
+              }
+              if (method === 'setInstanceProperties') {
+                return window.setInstanceProperties(params.nodeId, params.properties);
+              }
+              if (method === 'getDocumentStructure') {
+                return window.getDocumentStructure(params.depth, params.verbosity, params.includeLayout, params.includeVisual, params.includeTypography, params.includeCodeReady, params.outputHint);
+              }
+              if (method === 'getNodeContext') {
+                return window.getNodeContext(params.nodeId, params.depth, params.verbosity, params.includeLayout, params.includeVisual, params.includeTypography, params.includeCodeReady, params.outputHint);
+              }
+              if (method === 'getLocalStyles') {
+                return window.getLocalStyles(params.verbosity);
+              }
+              if (method === 'getConsoleLogs') {
+                return window.getConsoleLogs(params.limit);
+              }
+              if (method === 'getNodeJson') {
+                return window.getNodeJson(params);
+              }
+              if (method === 'getImageBytes') {
+                return window.getImageBytes(params);
+              }
+              if (method === 'getSelection') {
+                return window.getFigmaSelection(params);
+              }
+              if (method === 'getAnnotations') {
+                return window.getAnnotations(params);
+              }
+              if (method === 'getDevResources') {
+                return window.getDevResources(params);
+              }
+              if (method === 'getMeasurements') {
+                return window.getMeasurements(params);
+              }
+              if (method === 'getTextSegments') {
+                return window.getTextSegments(params);
+              }
+              if (method === 'getPluginData') {
+                return window.getPluginData(params);
+              }
+              if (method === 'getReactions') {
+                return window.getReactions(params);
+              }
+              if (method === 'clearConsole') {
+                return window.clearConsole();
+              }
+              if (method === 'batchCreateVariables') {
+                return window.batchCreateVariables(params.items);
+              }
+              if (method === 'batchUpdateVariables') {
+                return window.batchUpdateVariables(params.items);
+              }
+              if (method === 'setupDesignTokens') {
+                return window.setupDesignTokens(params);
+              }
+              if (method === 'arrangeComponentSet') {
+                return window.arrangeComponentSet(params.nodeIds);
+              }
+              return { success: false, error: 'Unknown method: ' + method };
+            };
+            var wsRef = mcpBridgeWs;
+            Promise.resolve(run()).then(function(result) {
+              if (!wsRef || wsRef.readyState !== 1) {
+                console.error('[F-MCP] Response dropped: WebSocket not ready (state=' + (wsRef ? wsRef.readyState : 'null') + ') for request ' + id);
+                return;
+              }
+              try {
+                wsRef.send(fmcpEncodeResponse(id, result));
+              } catch (serErr) {
+                console.error('[F-MCP] Serialization failed for ' + id + ':', serErr);
+                try {
+                  wsRef.send(JSON.stringify({ id: id, error: 'SERIALIZATION_ERROR: ' + (serErr.message || String(serErr)) }));
+                } catch (_) {
+                  console.error('[F-MCP] Could not send error response for ' + id);
+                }
+              }
+            }).catch(function(err) {
+              if (!wsRef || wsRef.readyState !== 1) {
+                console.error('[F-MCP] Error response dropped: WebSocket not ready for request ' + id);
+                return;
+              }
+              try {
+                wsRef.send(JSON.stringify({ id: id, error: err.message || String(err) }));
+              } catch (sendErr) {
+                console.error('[F-MCP] Could not send error for ' + id + ':', sendErr);
+              }
+            });
+          } catch (e) {
+            if (mcpBridgeWs && mcpBridgeWs.readyState === 1 && msg && msg.id) {
+              try { mcpBridgeWs.send(JSON.stringify({ id: msg.id, error: e.message || String(e) })); } catch (_) {}
+            }
+          }
+        };
+        mcpBridgeWs.onclose = function() {
+          __wsIdentity.delete(currentWs); // a closed socket never needs its identity again (the Map must not grow)
+          // Stale-socket guard İLK sırada olmalı: eski socket'in geç gelen
+          // onclose'u yeni bağlantının keepalive'ını ve map kaydını silmemeli.
+          if (mcpBridgeWs !== currentWs) {
+            // stale socket: only release its port slot
+            for (var sp in pendingPorts) { if (pendingPorts[sp] === currentWs) delete pendingPorts[sp]; }
+            return;
+          }
+          if (!welcomedHere) bumpPortGen(port); // closed before any welcome: whatever answers here next is a new instance
+          stopKeepAlive();
+          for (var cp in pendingPorts) { if (pendingPorts[cp] === currentWs) delete pendingPorts[cp]; }
+          var primaryWasReady = mcpConnectedPort !== null;
+          var closedPort = mcpConnectedPort;
+          if (mcpConnectedPort !== null) {
+            var ent = mcpConnections.get(mcpConnectedPort);
+            if (ent && ent.ws === currentWs) mcpConnections.delete(mcpConnectedPort);
+          }
+          mcpBridgeWs = null;
+          mcpConnecting = false;
+          mcpConnectedPort = null;
+          mcpWrongServer = false;
+          if (mcpHandshakeTimer) { clearTimeout(mcpHandshakeTimer); mcpHandshakeTimer = null; }
+          onSocketSettled();
+          if (primaryWasReady && !noteDropped(closedPort)) sweepSoon();
+          else if (primaryWasReady) renderConnections();
+        };
+        mcpBridgeWs.onerror = function() {
+          mcpConnecting = false;
+        };
+      } catch (e) {
+        mcpConnecting = false;
+        for (var ep in pendingPorts) { if (pendingPorts[ep] === undefined) delete pendingPorts[ep]; }
+        onSocketSettled();
+      }
+    }
+
+    // ---- Adım 4: Ek portlara bağlantı (mevcut connectMcpBridge DEĞİŞMEZ) ----
+
+    /**
+     * Ek porta bağlan. Kendi ws/closure/timer'ına sahip. Başarısız olursa sessizce kapanır
+     * (yeniden deneme tarama döngüsünde yapılır).
+     */
+    function connectToExtraPort(port, host) {
+      if (portHasSocket(port)) return; // port başına en çok bir soket
+      var url = 'ws://' + (host || getMcpBridgeHost()) + ':' + port;
+      var handshakeOk = false;
+      var handshakeTimer = null;
+      var keepaliveTimer = null;
+      var registeredPort = null; // welcome'da map'e yazılan gerçek anahtar (msg.port || port)
+      try {
+        var ws = new WebSocket(url);
+        pendingPorts[port] = ws;
+
+        ws.onopen = function() {
+          ws.send(JSON.stringify({
+            type: 'ready',
+            fileKey: window.__figmaFileKey || null,
+            fileName: window.__figmaFileName || null,
+            pluginVersion: (typeof FMCP_PLUGIN_VERSION !== 'undefined' ? FMCP_PLUGIN_VERSION : '1.8.0')
+          }));
+          handshakeTimer = setTimeout(function() {
+            if (!handshakeOk) { try { ws.close(); } catch(e) {} }
+          }, 3000);
+        };
+
+        ws.onmessage = function(event) {
+          try {
+            var msg = JSON.parse(event.data);
+
+            if (msg.type === 'welcome') {
+              handshakeOk = true;
+              if (handshakeTimer) { clearTimeout(handshakeTimer); handshakeTimer = null; }
+              var connPort = welcomePort(msg, port);
+              var extraName = welcomeName(msg);
+              var extraVer = normalizeBridgeVersion(msg.bridgeVersion);
+              var heldBy = mcpConnections.get(connPort);
+              if (heldBy && heldBy.ws !== ws && heldBy.ws && heldBy.ws.readyState === 1) {
+                // That port already has a live socket: never keep two.
+                try { ws.close(); } catch (e) {}
+                return;
+              }
+              registeredPort = connPort;
+              mcpConnections.set(connPort, {
+                ws: ws,
+                port: connPort,
+                clientName: extraName,
+                bridgeVersion: extraVer,
+                status: 'ready',
+                primary: false
+              });
+              noteWelcomed(connPort);
+              // Token state (per-connection, after re-reading storage; see syncTokenToBridge)
+              syncTokenToBridge(ws, connPort, bridgeIdentity(connPort, extraVer, extraName));
+              renderConnections();
+              // Keepalive başlat (tekrar welcome gelirse önceki interval'i temizle;
+              // ws açık değilse interval kendini durdurur — orphan interval kalmaz)
+              if (keepaliveTimer) { clearInterval(keepaliveTimer); keepaliveTimer = null; }
+              keepaliveTimer = setInterval(function() {
+                if (ws.readyState === 1) {
+                  try { ws.send(JSON.stringify({ type: 'keepalive' })); } catch(e) {}
+                } else {
+                  clearInterval(keepaliveTimer);
+                  keepaliveTimer = null;
+                }
+              }, 5000);
+              console.log('[F-MCP] Extra port connected: ' + connPort + ' (' + extraName + ')');
+              return;
+            }
+
+            if (msg.type === 'ping') {
+              if (ws.readyState === 1) {
+                try { ws.send(JSON.stringify({ type: 'pong' })); } catch(e) {}
+              }
+              return;
+            }
+
+            if (msg.type === 'tokenStatus') {
+              // Token UI is driven by the primary; extras only when there is no ready primary.
+              if (!(mcpBridgeWs && mcpBridgeWs.readyState === 1)) updateTokenUI(msg.hasToken, msg.rateLimit || null, __tokenExpiresAt);
+              return;
+            }
+
+            // Request handler — wsRef olarak BU bağlantının ws'ini kullan
+            if (!msg.id || !msg.method) return;
+            var id = msg.id;
+            var method = msg.method;
+            var params = msg.params || {};
+            // run() fonksiyonu ana onmessage ile AYNI — window.* fonksiyonlarını çağırır
+            var run = function() {
+              if (method === 'getVariablesFromPluginUI') return window.refreshVariables().then(function(r) { if (r && r.success === false) return r; if (!window.__figmaVariablesData) return { success: false, error: 'Variables not loaded' }; return { success: true, variables: window.__figmaVariablesData.variables, variableCollections: window.__figmaVariablesData.variableCollections }; });
+              if (method === 'getComponentFromPluginUI' || method === 'getComponentByNodeId') return window.requestComponentData(params.nodeId).then(function(d) { return { success: true, component: d }; });
+              if (method === 'getVariables') { if (!window.__figmaVariablesReady || !window.__figmaVariablesData) return { success: false, error: 'Variables not loaded' }; return { success: true, timestamp: Date.now(), variables: window.__figmaVariablesData.variables, variableCollections: window.__figmaVariablesData.variableCollections }; }
+              if (method === 'executeCodeViaUI') return window.executeCode(params.code, params.timeout);
+              if (method === 'updateVariable') return window.updateVariable(params.variableId, params.modeId, params.value);
+              if (method === 'createVariable') return window.createVariable(params.name, params.collectionId, params.resolvedType, params.options);
+              if (method === 'createVariableCollection') return window.createVariableCollection(params.name, params.options);
+              if (method === 'deleteVariable') return window.deleteVariable(params.variableId);
+              if (method === 'deleteVariableCollection') return window.deleteVariableCollection(params.collectionId);
+              if (method === 'renameVariable') return window.renameVariable(params.variableId, params.newName);
+              if (method === 'addMode') return window.addMode(params.collectionId, params.modeName);
+              if (method === 'renameMode') return window.renameMode(params.collectionId, params.modeId, params.newName);
+              if (method === 'refreshVariables') return window.refreshVariables();
+              if (method === 'getLocalComponents') return window.getLocalComponents(params.currentPageOnly, params.limit);
+              if (method === 'searchLibraryAssets') return window.searchLibraryAssets(params.query, params.assetTypes, params.limit, params.currentPageOnly);
+              if (method === 'getCodeConnectHints') return window.getCodeConnectHints(params.nodeIds, params.scanCurrentPage, params.maxNodes);
+              if (method === 'instantiateComponent') return window.instantiateComponent(params.componentKey, params.options);
+              if (method === 'setNodeDescription') return window.setNodeDescription(params.nodeId, params.description, params.descriptionMarkdown);
+              if (method === 'captureScreenshot') return window.captureScreenshot(params.nodeId, params.options);
+              if (method === 'batchExportNodes') return window.batchExportNodes(params.nodeIds, params.format, params.scale, params.svgOutlineText, params.svgIncludeId, params.svgSimplifyStroke);
+              if (method === 'setInstanceProperties') return window.setInstanceProperties(params.nodeId, params.properties);
+              if (method === 'getDocumentStructure') return window.getDocumentStructure(params.depth, params.verbosity, params.includeLayout, params.includeVisual, params.includeTypography, params.includeCodeReady, params.outputHint);
+              if (method === 'getNodeContext') return window.getNodeContext(params.nodeId, params.depth, params.verbosity, params.includeLayout, params.includeVisual, params.includeTypography, params.includeCodeReady, params.outputHint);
+              if (method === 'getLocalStyles') return window.getLocalStyles(params.verbosity);
+              if (method === 'getConsoleLogs') return window.getConsoleLogs(params.limit);
+              if (method === 'getNodeJson') return window.getNodeJson(params);
+              if (method === 'getImageBytes') return window.getImageBytes(params);
+              if (method === 'getSelection') return window.getFigmaSelection(params);
+              if (method === 'getAnnotations') return window.getAnnotations(params);
+              if (method === 'getDevResources') return window.getDevResources(params);
+              if (method === 'getMeasurements') return window.getMeasurements(params);
+              if (method === 'getTextSegments') return window.getTextSegments(params);
+              if (method === 'getPluginData') return window.getPluginData(params);
+              if (method === 'getReactions') return window.getReactions(params);
+              if (method === 'clearConsole') return window.clearConsole();
+              if (method === 'batchCreateVariables') return window.batchCreateVariables(params.items);
+              if (method === 'batchUpdateVariables') return window.batchUpdateVariables(params.items);
+              if (method === 'setupDesignTokens') return window.setupDesignTokens(params);
+              if (method === 'arrangeComponentSet') return window.arrangeComponentSet(params.nodeIds);
+              if (method === 'addComponentProperty') return window.addComponentProperty(params.nodeId, params.propertyName, params.type, params.defaultValue, params.options);
+              if (method === 'editComponentProperty') return window.editComponentProperty(params.nodeId, params.propertyName, params.newValue);
+              if (method === 'deleteComponentProperty') return window.deleteComponentProperty(params.nodeId, params.propertyName);
+              if (method === 'resizeNode') return window.resizeNode(params.nodeId, params.width, params.height, params.withConstraints);
+              if (method === 'moveNode') return window.moveNode(params.nodeId, params.x, params.y);
+              if (method === 'setNodeFills') return window.setNodeFills(params.nodeId, params.fills);
+              if (method === 'setNodeStrokes') return window.setNodeStrokes(params.nodeId, params.strokes, params.strokeWeight);
+              if (method === 'setNodeOpacity') return window.setNodeOpacity(params.nodeId, params.opacity);
+              if (method === 'setNodeCornerRadius') return window.setNodeCornerRadius(params.nodeId, params.radius);
+              if (method === 'cloneScreenToDevice') return window.cloneScreenToDevice(params);
+              if (method === 'validateScreen') return window.validateScreen(params);
+              if (method === 'createMiniDs') return window.createMiniDs(params);
+              if (method === 'cloneNode') return window.cloneNode(params.nodeId);
+              if (method === 'deleteNode') return window.deleteNode(params.nodeId);
+              if (method === 'renameNode') return window.renameNode(params.nodeId, params.newName);
+              if (method === 'setTextContent') return window.setTextContent(params.nodeId, params.text, params.options);
+              if (method === 'createChildNode') return window.createChildNode(params.parentId, params.nodeType, params.properties);
+              return { success: false, error: 'Unknown method: ' + method };
+            };
+            // wsRef = BU bağlantının ws'i (closure ile güvenli)
+            var wsRef = ws;
+            Promise.resolve(run()).then(function(result) {
+              if (!wsRef || wsRef.readyState !== 1) {
+                console.error('[F-MCP] Response dropped: WebSocket not ready (state=' + (wsRef ? wsRef.readyState : 'null') + ') for request ' + id);
+                return;
+              }
+              try {
+                wsRef.send(fmcpEncodeResponse(id, result));
+              } catch (serErr) {
+                console.error('[F-MCP] Serialization failed for ' + id + ':', serErr);
+                try {
+                  wsRef.send(JSON.stringify({ id: id, error: 'SERIALIZATION_ERROR: ' + (serErr.message || String(serErr)) }));
+                } catch (_) {
+                  console.error('[F-MCP] Could not send error response for ' + id);
+                }
+              }
+            }).catch(function(err) {
+              if (!wsRef || wsRef.readyState !== 1) {
+                console.error('[F-MCP] Error response dropped: WebSocket not ready for request ' + id);
+                return;
+              }
+              try {
+                wsRef.send(JSON.stringify({ id: id, error: err.message || String(err) }));
+              } catch (sendErr) {
+                console.error('[F-MCP] Could not send error for ' + id + ':', sendErr);
+              }
+            });
+          } catch (e) {
+            if (ws && ws.readyState === 1 && msg && msg.id) {
+              try { ws.send(JSON.stringify({ id: msg.id, error: e.message || String(e) })); } catch (_) {}
+            }
+          }
+        };
+
+        ws.onclose = function() {
+          __wsIdentity.delete(ws);
+          if (keepaliveTimer) { clearInterval(keepaliveTimer); keepaliveTimer = null; }
+          if (handshakeTimer) { clearTimeout(handshakeTimer); handshakeTimer = null; }
+          // Map'e welcome'daki gerçek anahtarla yazıldı (msg.port farklı olabilir)
+          // ve kayıt bu arada ana bağlantı tarafından ezilmiş olabilir — yalnızca
+          // hâlâ BU ws'e ait olan kaydı sil, başkasının kaydını silme.
+          var delKey = (registeredPort !== null ? registeredPort : port);
+          var entry = mcpConnections.get(delKey);
+          var wasReady = !!(entry && entry.ws === ws);
+          if (wasReady) mcpConnections.delete(delKey);
+          if (!handshakeOk) bumpPortGen(port); // closed before any welcome: a later answer is a new instance
+          if (pendingPorts[port] === ws) delete pendingPorts[port];
+          onSocketSettled();
+          if (wasReady && !noteDropped(delKey)) sweepSoon();
+          else if (wasReady) renderConnections();
+          console.log('[F-MCP] Extra port disconnected: ' + delKey);
+        };
+
+        ws.onerror = function() {
+          // Sessiz — ek port bulunamadı, normal durum
+        };
+
+        // Kısa zaman aşımı: bağlanamazsa kapat
+        setTimeout(function() {
+          if (ws.readyState === 0) { try { ws.close(); } catch(e) {} }
+        }, MCP_PROBE_TIMEOUT_MS);
+      } catch (e) {
+        // Bağlantı hatası — sessiz
+      }
+    }
+
+    // ---- Bridge versions and connection list ----
+    function parseSemver(v) {
+      if (typeof v !== 'string') return null;
+      var m = /^v?(\d+)\.(\d+)\.(\d+)/.exec(v.trim());
+      return m ? [parseInt(m[1], 10), parseInt(m[2], 10), parseInt(m[3], 10)] : null;
+    }
+
+    // -1 / 0 / 1, or null when either side is not a version.
+    function compareSemver(a, b) {
+      var x = parseSemver(a), y = parseSemver(b);
+      if (!x || !y) return null;
+      for (var i = 0; i < 3; i++) { if (x[i] !== y[i]) return x[i] < y[i] ? -1 : 1; }
+      return 0;
+    }
+
+    // bridgeVersion is optional (old servers omit it): anything unusable becomes null.
+    function normalizeBridgeVersion(v) {
+      if (typeof v !== 'string') return null;
+      var m = /^v?(\d{1,6}\.\d{1,6}\.\d{1,6}(?:[-+][0-9A-Za-z.-]{1,16})?)$/.exec(v.trim());
+      return m ? m[1] : null;
+    }
+
+    // 'unknown' | 'old' (bridge older than plugin) | 'plugin-old' | 'ok'
+    // | 'patch-old' / 'patch-new' (same MAJOR.MINOR, only the patch differs: neutral, never a warning)
+    function classifyBridgeVersion(v) {
+      if (!v) return 'unknown';
+      var a = parseSemver(v), b = parseSemver(FMCP_PLUGIN_VERSION);
+      if (!a || !b) return 'unknown';
+      if (a[0] !== b[0] || a[1] !== b[1]) return (a[0] < b[0] || (a[0] === b[0] && a[1] < b[1])) ? 'old' : 'plugin-old';
+      if (a[2] === b[2]) return 'ok';
+      return a[2] < b[2] ? 'patch-old' : 'patch-new';
+    }
+
+    function escapeHtml(s) {
+      return String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+    }
+
+    function summarizeConnections() {
+      var rows = [];
+      mcpConnections.forEach(function(c, port) {
+        if (c && c.ws && c.ws.readyState === 1) {
+          rows.push({ port: port, clientName: c.clientName, version: c.bridgeVersion || null, kind: classifyBridgeVersion(c.bridgeVersion) });
+        }
+      });
+      rows.sort(function(a, b) { return a.port - b.port; });
+      var stale = 0, pluginOld = 0;
+      rows.forEach(function(r) {
+        if (r.kind === 'old' || r.kind === 'unknown') stale++;
+        else if (r.kind === 'plugin-old') pluginOld++;
+      });
+      return { rows: rows, ready: rows.length, stale: stale, pluginOld: pluginOld };
+    }
+
+    function connectionNote(r) {
+      if (r.kind === 'old') return 'Bu porttaki AI oturumu eski sürüm (v' + r.version + '). O oturumu yeniden başlatın.';
+      if (r.kind === 'plugin-old') return 'Eklenti eski (v' + FMCP_PLUGIN_VERSION + '), köprü v' + r.version + '. Eklentiyi kapatıp açın.';
+      if (r.kind === 'unknown') return 'Bu portun sürümü bilinmiyor (çok eski). O AI oturumunu yeniden başlatın.';
+      if (r.kind === 'patch-old') return 'Köprü yama sürümü daha eski (v' + r.version + '); işlevsel fark beklenmez.';
+      if (r.kind === 'patch-new') return 'Köprü yama sürümü daha yeni (v' + r.version + '); işlevsel fark beklenmez.';
+      return '';
+    }
+
+    function statusTextFor(s) {
+      var text = 'Ready';
+      if (s.ready > 1 || s.stale > 0 || s.pluginOld > 0) text += ' · ' + s.ready + ' bağlantı';
+      if (s.stale > 0) text += ' · ' + s.stale + ' eski';
+      if (s.pluginOld > 0) text += ' · eklenti eski';
+      return text;
+    }
+
+    // Status comes from the real connection set, not from the last event.
+    function refreshStatus(s) {
+      s = s || summarizeConnections();
+      if (s.ready > 0) { updateStatus(statusTextFor(s), true, false, s.stale > 0 || s.pluginOld > 0); return; }
+      if (Object.keys(__sharedPorts).length > 0) { updateStatus('other window open', false, false); return; }
+      if (mcpWrongServer) { updateStatus('wrong server', false, true); return; }
+      if (!mcpFirstSweepDone) { updateStatus('connecting...', false, false); return; }
+      updateStatus('no server', false, true);
+    }
+
+    var __connPanelUserOpen = false;
+    function toggleConnectionsPanel() {
+      __connPanelUserOpen = !__connPanelUserOpen;
+      renderConnections();
+    }
+
+    function renderConnections() {
+      var s = summarizeConnections();
+      var sharedNote = Object.keys(__sharedPorts).length > 0;
+      var list = document.getElementById('connections-panel-list');
+      if (list) {
+        var sharedLine = sharedNote ? '<div class="conn-info">' + escapeHtml(MCP_SHARED_NOTE) + '</div>' : '';
+        if (!s.rows.length) {
+          list.innerHTML = sharedLine || '<div>—</div>';
+        } else {
+          list.innerHTML = s.rows.map(function(r) {
+            var ver = r.version ? 'v' + r.version : 'sürüm bilinmiyor';
+            var note = connectionNote(r);
+            var noteClass = (r.kind === 'patch-old' || r.kind === 'patch-new') ? 'conn-info' : 'conn-note';
+            return '<div class="conn-row"><div class="conn-main">' + escapeHtml(String(r.port)) + ' · ' + escapeHtml(r.clientName) + ' · ' + escapeHtml(ver) + ' · hazır</div>' +
+              (note ? '<div class="' + noteClass + '">' + escapeHtml(note) + '</div>' : '') + '</div>';
+          }).join('') + sharedLine;
+        }
+      }
+      var panel = document.getElementById('connections-panel');
+      if (panel) {
+        var attention = s.stale > 0 || s.pluginOld > 0 || s.rows.length > 1;
+        panel.style.display = ((s.rows.length > 0 && (__connPanelUserOpen || attention)) || sharedNote) ? 'block' : 'none';
+      }
+      refreshStatus(s);
+      requestUiResize();
+    }
+    // Kept under the old name for existing call sites / tests.
+    function updatePortLabel() { renderConnections(); }
+
+    if (typeof document !== 'undefined' && document.addEventListener) {
+      document.addEventListener('visibilitychange', function() {
+        if (!document.hidden && readyConnectionCount() === 0) sweepPorts();
+      });
+    }
+
+    if (typeof WebSocket !== 'undefined') {
+      initMcpHostInput();
+      initMcpPortInput();
+      initTokenInput();
+      initAdvancedPanel();
+      try {
+        var rememberedPort = parseInt(localStorage.getItem(MCP_BRIDGE_PORT_KEY) || '', 10);
+        if (rememberedPort >= MCP_PORT_MIN && rememberedPort <= MCP_PORT_MAX) {
+          DEFAULT_MCP_PORT = rememberedPort;
+        }
+      } catch (e) {}
+      try { parent.postMessage({ pluginMessage: { type: 'LOAD_PREFS' } }, '*'); } catch (e) {}
+      sweepPorts();
+      requestUiResize();
+    }
+  </script>
+</body>
+</html>
